@@ -84,13 +84,24 @@ const inFolder = f => lessons.filter(L => folder(L.opening.split(':')[0]) === f)
 /** Predelano: linija ima kartico ali je bila odigrana v treningu. */
 const isDone = id => !!(S.cards['l/' + id] || S.done?.[id]);
 const tick = id => isDone(id) ? '<i class="ok" role="img" aria-label="Predelano">✓</i>' : '<i class="ok"></i>';
-/** Vrstica samo z imenom; ponovljena imena dobijo zaporedno številko. */
-function names(os, group = '') {
-  const seen = {};
-  return `<ul class="names">${os.map(o => {
-    let t = variant(o) || slo(family(o)); if (group && t.startsWith(group)) t = t.slice(group.length).replace(/^,\s*/, '') || 'Osnovna';
-    const n = seen[t] = (seen[t] || 0) + 1; return `<li><a href="#o/${o.i}">${tick('o/' + o.i)}${esc(t)}${n > 1 ? ` (${n})` : ''}</a></li>`;
-  }).join('')}</ul>`;
+/** Zložljiv razdelek, ki si do zaprtja aplikacije zapomni, ali je odprt. */
+const folds = new Map();
+const fold = (key, head, body, open = false, cls = '') => `<details class="${cls}" data-k="${esc(key)}" ${folds.get(key) ?? open ? 'open' : ''}><summary>${head}</summary>${body}</details>`;
+view.addEventListener('toggle', e => { if (e.target.dataset?.k) folds.set(e.target.dataset.k, e.target.open); }, true);
+const row = (o, t, n = 1) => `<li><a href="#o/${o.i}">${tick('o/' + o.i)}${esc(t)}${n > 1 ? ` (${n})` : ''}</a></li>`;
+/** Variante kot drevo: skupni del imena je podmapa, posamezna varianta je vrstica z imenom. */
+function names(list, key) {
+  const groups = new Map(), seen = {}, rows = [], subs = [];
+  for (const x of list) { const g = x.parts[0] || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
+  for (const [g, xs] of groups) {
+    if (g && xs.length > 1 && xs.some(x => x.parts.length > 1)) subs.push([g, xs]);
+    else for (const x of xs) { const t = x.parts.join(', ') || 'Osnovna'; seen[t] = (seen[t] || 0) + 1; rows.push([x.o, t, seen[t]]); }
+  }
+  if (!rows.length && subs.length === 1) return names(subs[0][1].map(x => ({ o: x.o, parts: x.parts.slice(1) })), key);
+  subs.sort((a, b) => b[1].length - a[1].length); rows.sort((a, b) => (b[1] === 'Osnovna') - (a[1] === 'Osnovna'));
+  const again = rows.filter(x => x[2] > 1), main = again.length > 1 ? rows.filter(x => x[2] === 1) : rows, ul = a => `<ul class="names">${a.map(x => row(...x)).join('')}</ul>`;
+  return `${main.length ? ul(main) : ''}${again.length > 1 ? fold(`${key}/=`, `<b>Druge poti do istih variant</b> <span class="sub">${again.length}</span>`, ul(again), false, 'grp') : ''}${subs.map(([g, xs]) => fold(`${key}/${g}`, `<b>${esc(g)}</b> <span class="sub">${xs.filter(x => isDone('o/' + x.o.i)).length}/${xs.length}</span>`,
+    names(xs.map(x => ({ o: x.o, parts: x.parts.slice(1) })), `${key}/${g}`), false, 'grp')).join('')}`;
 }
 const lineCount = n => plural(n, 'vodena linija', 'vodeni liniji', 'vodene linije', 'vodenih linij');
 function viewOpenings() {
@@ -118,25 +129,23 @@ const ideas = f => { const [, i, w, b] = lib.f[f]; return `<section class="idea"
 /** Mapa ene otvoritve: ideja, raziskovanje, vse vodene linije s pomočjo in vse poimenovane variante. */
 function viewFamily(f, open) {
   fams ||= FAMS(); f = folder(f); const a = fams.find(x => x[0] === f)?.[1]; if (!a) return viewOpenings();
-  const subs = [...new Set(a.map(family))].sort((x, y) => x.length - y.length), ls = inFolder(f), groups = new Map();
-  for (const o of a) { const g = (family(o) === f ? '' : slo(family(o))) || variant(o).split(',')[0]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
-  const gs = [...groups].sort((x, y) => !y[0] - !x[0] || y[1].length - x[1].length);
+  const subs = [...new Set(a.map(family))].sort((x, y) => x.length - y.length), ls = inFolder(f), parts = o => [...(family(o) === f ? [] : [slo(family(o))]), ...variant(o).split(/,\s*/).filter(Boolean)];
+  if (open) folds.set('L/' + open, true);
   swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(folderName(f))}</h1><p class="sub">${esc(f)}</p>${ideas(subs[0])}
     <div class="modes"><a class="btn primary" href="#treniraj/${encodeURIComponent(f)}">Treniraj</a><a class="btn" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj</a></div><p class="sub">Pri treningu nasprotnik igra naključno varianto te otvoritve, ti pa iščeš prave poteze.</p>
-    ${ls.length ? `<h2>Vodene linije</h2>${ls.map(L => lessonBlock(L, open ? L.id === open : L === ls[0])).join('')}` : ''}
-    <h2>Vse variante</h2><p class="sub">${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}. ✓ pomeni, da si jo že naredil.</p>
-    ${names(gs.filter(([g, os]) => os.length === 1 || !g).flatMap(x => x[1]))}${gs.filter(([g, os]) => os.length > 1 && g).map(([g, os]) => `<details class="grp" ${gs.length < 3 ? 'open' : ''}><summary><b>${esc(g)}</b> <span class="sub">${os.filter(o => isDone('o/' + o.i)).length}/${os.length}</span></summary>${names(os, g)}</details>`).join('')}
-    ${subs.slice(1).map(s => `<details><summary><b>${esc(slo(s))}: ideja</b></summary>${ideas(s)}</details>`).join('')}${srcOf(subs[0])}${mark(subs[0], status(subs[0]) + ' Poteze variant so iz zbirke Lichess.')}`);
+    ${ls.length ? `<h2>Vodene linije</h2>${ls.map(L => lessonBlock(L, !open && L === ls[0])).join('')}` : ''}
+    ${fold('vse/' + f, `<h2>Vse variante</h2> <span class="sub">${new Set(a.filter(o => isDone('o/' + o.i)).map(o => o[1])).size}/${count(a)}</span>`, `<p class="sub">✓ pomeni, da si varianto že naredil.</p>${names(a.map(o => ({ o, parts: parts(o) })), f)}`, !ls.length, 'all')}
+    ${subs.slice(1).map(s => fold('ideja/' + s, `<b>${esc(slo(s))}: ideja</b>`, ideas(s))).join('')}${srcOf(subs[0])}${mark(subs[0], status(subs[0]) + ' Poteze variant so iz zbirke Lichess.')}`);
   wireFlag();
   if (open) document.getElementById('L-' + open)?.scrollIntoView();
 }
 function lessonBlock(L, open) {
   const k = L.lines.filter((_, i) => isDone(`${L.id}/${i}`)).length;
-  return `<details class="lesson" id="L-${L.id}" ${open ? 'open' : ''}><summary><span><b>${esc(L.title)}</b><span class="sub">${L.side === 'w' ? 'Za belega' : 'Za črnega'}, ${k}/${L.lines.length} predelano</span></span></summary>
+  return `<details class="lesson" id="L-${L.id}" data-k="L/${L.id}" ${folds.get('L/' + L.id) ?? open ? 'open' : ''}><summary><span><b>${esc(L.title)}</b><span class="sub">${L.side === 'w' ? 'Za belega' : 'Za črnega'}, ${k}/${L.lines.length} predelano</span></span></summary>
     <p class="lead">${esc(L.intro)}</p>${L.gambit ? '<p class="note">Gambit: nekatere poteze so po oceni računalnika slabše, a praktično nevarne.</p>' : ''}
     ${L.plan.length ? `<details class="help"><summary><b>Pomoč: ideje, napake in odgovori</b></summary>${helpHtml(L)}</details>` : ''}
     <ul class="names">${L.lines.map((l, i) => `<li><a href="#p/${L.id}/${i}">${tick(`${L.id}/${i}`)}${esc(l.title)}</a></li>`).join('')}</ul>
-    <h3>Preberi in poglej več</h3><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + L.id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}</details>`;
+    ${fold('viri/' + L.id, '<b>Viri in videi</b>', `<ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>`)}${mark('l/' + L.id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}</details>`;
 }
 function viewLesson(id) { const L = lessons.find(x => x.id === id); return L ? viewFamily(L.opening.split(':')[0], id) : viewOpenings(); }
 const book = u => `https://en.wikibooks.org/wiki/${u.split('/').map(x => encodeURIComponent(x.replace(/ /g, '_'))).join('/')}`;
@@ -160,10 +169,10 @@ function viewOpening(i, side) {
   const id = 'o/' + i, sans = o[2].split(' '), f = family(o); side ||= sans.length % 2 ? 'w' : 'b';
   swap(`<a class="back" href="#f/${encodeURIComponent(folder(f))}">${esc(folderName(folder(f)))}</a><h1>${esc(variant(o) || slo(f))}</h1><p class="sub">${esc(o[1])} (${esc(o[0])})</p>
     <section class="ex"><div><div class="boardwrap"></div></div><div class="panel"><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}${isDone(id) ? '<p class="sub">✓ To varianto si že naredil.</p>' : ''}<a class="btn wide" href="#treniraj/o/${i}">Treniraj od tu naprej</a><div id="exp"></div></div></section>
-    <h2>Ideja otvoritve</h2>${ideas(f)}${o[5] ? `<p><a href="${esc(book(o[5]))}" target="_blank" rel="noopener">Preberi več o tej varianti (v angleščini)</a></p>` : srcOf(f)}${mark(id, 'Ideja velja za celo družino. ' + status(f) + ' Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`);
+    ${fold('ideja', '<b>Ideja otvoritve</b>', `${ideas(f)}${o[5] ? `<p><a href="${esc(book(o[5]))}" target="_blank" rel="noopener">Preberi več o tej varianti (v angleščini)</a></p>` : srcOf(f)}${mark(id, 'Ideja velja za celo družino. ' + status(f) + ' Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`)}`);
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, side, () => viewOpening(i, side)));
   view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => viewOpening(i, b.dataset.side));
-  wireFlag(); stop = explorer($('.boardwrap'), $('#exp'), sans, side);
+  wireFlag(); stop = explorer($('.boardwrap'), $('#exp'), sans, side, { idea: 1 });
 }
 const VERDICT = [[3, 'Dobra poteza', 'good'], [8, 'Igralna poteza', 'good'], [13, 'Netočna poteza', 'meh'], [22, 'Napaka', 'bad'], [101, 'Huda napaka', 'bad']];
 /** Prosto raziskovanje: po vsaki potezi razlaga, sodba in dobri odgovori. */
@@ -200,8 +209,8 @@ function explorer(host, out, sans, side, o = {}) {
       ${over ? `<p><b>${bd.chess.isCheckmate() ? 'Mat.' : 'Remi.'}</b></p>` : `<h2>Dobri odgovori ${w ? 'belega' : 'črnega'}</h2><div id="best"><p class="sub">Računam …</p></div>`}
       <div class="acts"><button data-f>Obrni desko</button></div>
       <label class="check"><input type="checkbox" id="auto" ${auto ? 'checked' : ''}> Nasprotnik naj odgovarja sam</label>
-      ${r.moves.length ? `<h2>Kaj igrajo drugi</h2><ul class="reps">${r.moves.map(([s, p, pt]) => `<li><button data-s="${esc(s)}"><b>${esc(sl(s))}</b><span class="track"><i style="width:${p}%"></i></span><span>${p} %</span><span class="pt">beli ${pt} %</span></button></li>`).join('')}</ul><p class="sub">Iz ${r.n.toLocaleString('sl-SI')} partij igralcev 1500–2000 na Lichess. Desno je delež točk belega.</p>` : ''}
-      ${fam ? `<details><summary><b>Načrt v tej otvoritvi</b></summary>${ideas(fam)}</details>` : ''}`;
+      ${r.moves.length ? fold('drugi', '<b>Kaj igrajo drugi</b>', `<ul class="reps">${r.moves.map(([s, p, pt]) => `<li><button data-s="${esc(s)}"><b>${esc(sl(s))}</b><span class="track"><i style="width:${p}%"></i></span><span>${p} %</span><span class="pt">beli ${pt} %</span></button></li>`).join('')}</ul><p class="sub">Iz ${r.n.toLocaleString('sl-SI')} partij igralcev 1500–2000 na Lichess. Desno je delež točk belega.</p>`) : ''}
+      ${fam && !o.idea ? fold('nacrt', '<b>Načrt v tej otvoritvi</b>', ideas(fam)) : ''}`;
     wire();
     const yours = moved && auto && !over;
     if (yours) bd.allow(null);
@@ -218,7 +227,7 @@ function explorer(host, out, sans, side, o = {}) {
     const now = over ? { cp: bd.chess.isCheckmate() ? -3000 : 0, top: [] } : await evalAt(fen, id); if (!ok()) return;
     if (!over) {
       const box = out.querySelector('#best');
-      if (!now) box.innerHTML = '<p class="sub">Ocena ni na voljo. Spodaj so poteze iz partij.</p>';
+      if (!now) box.innerHTML = '<p class="sub">Ocena ni na voljo. Poteze iz partij so v razdelku »Kaj igrajo drugi«.</p>';
       else {
         const tops = now.top.filter(t => chance(now.cp) - chance(t.cp) <= 8).map(t => [toSan(fen, t.pv[0]), t.cp * w, 0]);
         for (const [s, k] of Object.entries(known)) if (k.mine && !tops.some(t => t[0] === s)) tops.push([s, null, 1]);
@@ -365,7 +374,14 @@ function viewProgress() {
 
 /* ---------- Usmerjanje ---------- */
 const NAV = [['danes', 'Danes'], ['uganke', 'Uganke'], ['otvoritve', 'Otvoritve'], ['partije', 'Partije'], ['napredek', 'Napredek']];
+const scrolled = new Map(); let last = '';
+addEventListener('scroll', () => scrolled.set(location.hash, scrollY), { passive: true });
+/** Vrnitev iz variante v mapo pokaže isto mesto na seznamu. */
 function route() {
+  const from = last; last = location.hash; show();
+  if (/^#(f|l)\//.test(last) && /^#(o|p|treniraj|raziskuj)\//.test(from)) { const y = scrolled.get(last); if (y) scrollTo(0, y); }
+}
+function show() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'danes', [a, ...r] = h.split('/'), arg = r.join('/');
   if (a === 'vadba') { if (!view.querySelector('.ex')) { runSession(); } nav('danes'); return; }
   bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', poteze: 'otvoritve', g: 'partije' }[a] || a);
