@@ -28,6 +28,6 @@ export function evalText(cp) {
   if (a < 35) return 'Izenačeno';
   return a < 90 ? `Malo bolje stoji ${who}` : a < 200 ? `Bolje stoji ${who}` : `Precej bolje stoji ${who}`;
 }
-export const evalNum = cp => Math.abs(cp) >= 1500 ? '#' : (cp > 0 ? '+' : cp < 0 ? '−' : '') + (Math.abs(cp) / 100).toFixed(1).replace('.', ',');
+export const evalNum = cp => Math.abs(cp) >= 1500 ? '#' : (cp >= 5 ? '+' : cp <= -5 ? '−' : '') + (Math.abs(cp) / 100).toFixed(1).replace('.', ',');
 /** Enak ključ za isto partijo iz obeh virov (naslova se v API in PGN razlikujeta). */
 export const gameId = (t, opp) => `${t}-${opp.toLowerCase()}`;

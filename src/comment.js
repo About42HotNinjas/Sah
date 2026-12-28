@@ -16,6 +16,7 @@ export function describe(before, san) {
     else if (/[bg][36]/.test(m.to) && m.from[1] === (us === 'w' ? '2' : '7')) out.push('Lovcu odpre mesto na dolgi diagonali.');
     else if (/[cf]/.test(m.to[0]) && /[45]/.test(m.to[1])) out.push('Pritisne na sredino s strani.');
   } else if ((m.piece === 'n' || m.piece === 'b') && m.from[1] === home) out.push(`Razvije ${NAME[m.piece]}.`);
+  if (!m.captured && m.piece === 'p' && /[de]/.test(m.from[0]) && m.from[1] === (us === 'w' ? '2' : '7')) out.push(m.from[0] === 'e' ? 'Odpre pot lovcu in dami.' : 'Odpre pot damskemu lovcu.');
   if (m.promotion) out.push(`Kmeta spremeni v ${NAME[m.promotion]}.`);
   if (c.inCheck()) out.push('Šah.');
   // Napadi premaknjene figure: samo tarče, ki so vrednejše ali nebranjene.
@@ -25,5 +26,8 @@ export function describe(before, san) {
   }
   if (hit.length > 1) out.push(`Napade ${NAME[hit[0].type]} na ${hit[0].square} in ${NAME[hit[1].type]} na ${hit[1].square}.`);
   else if (hit[0]) out.push(`Napade ${NAME[hit[0].type]} na ${hit[0].square}.`);
-  return out.slice(0, 3).join(' ') || (m.piece === 'p' ? 'Kmečka poteza, ki pripravi razvoj.' : `Prestavi ${NAME[m.piece]} na ${m.to}.`);
+  if (!hit.length && 'nb'.includes(m.piece)) {
+    const mid = CENTER.filter(s => c.attackers(s, us).includes(m.to)); if (mid.length) out.push(`Nadzoruje ${mid.slice(0, 2).join(' in ')}.`);
+  }
+  return out.slice(0, 3).join(' ') || (m.piece === 'p' ? `Premakne kmeta na ${m.to}.` : `Prestavi ${NAME[m.piece]} na ${m.to}.`);
 }

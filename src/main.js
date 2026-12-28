@@ -1,12 +1,13 @@
 import { S, load, save, flush, restore, grade, due, log, ratePuzzle, streak } from './store.js';
-import { loadData, lib, lessons, pById, family, variant, slo, nameOf, replies, getLine } from './data.js';
-import { puzzle, mistake, opening } from './exercise.js';
+import { loadData, lib, lessons, pById, family, variant, slo, nameOf, replies, getLine, folder, folderName, lessonMoves } from './data.js';
+import { Chess } from 'chess.js';
+import { puzzle, mistake, opening, helpHtml } from './exercise.js';
 import { today, PARTS, pickPuzzles, lessonOrder, weakThemes } from './session.js';
 import { fetchGames, fromPgn, monthUrl, parse, findErrors, TYPES } from './games.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
 import { makeBoard } from './board.js';
-import { $, esc, sl, dayKey, addDays, plural, numbered, evalText, evalNum, line } from './util.js';
+import { $, esc, sl, dayKey, addDays, plural, numbered, evalText, evalNum, line, chance } from './util.js';
 
 const view = $('#view'); let stop = null, job = null;
 const swap = html => { stop?.(); stop = null; view.innerHTML = html; window.scrollTo(0, 0); };
@@ -74,35 +75,64 @@ function viewPuzzles() {
 }
 
 /* ---------- Otvoritve ---------- */
-const FAMS = () => { const m = new Map(); for (const o of lib.o) { const f = family(o); if (!m.has(f)) m.set(f, []); m.get(f).push(o); } return [...m].sort((a, b) => b[1].length - a[1].length); };
+/** Mape: vse variante iste otvoritve so skupaj, tudi sprejeti in odklonjeni gambiti. */
+const FAMS = () => { const m = new Map(); for (const o of lib.o) { const f = folder(family(o)); if (!m.has(f)) m.set(f, []); m.get(f).push(o); } return [...m].sort((a, b) => b[1].length - a[1].length); };
 let fams, query = '';
 const count = a => new Set(a.map(o => o[1])).size;
+const inFolder = f => lessons.filter(L => folder(L.opening.split(':')[0]) === f);
 const item = o => `<li><a href="#o/${o.i}"><b>${esc(variant(o) || slo(family(o)))}</b><span>${esc(numbered(o[2].split(' ')))}</span></a></li>`;
+const lineCount = n => plural(n, 'vodena linija', 'vodeni liniji', 'vodene linije', 'vodenih linij');
 function viewOpenings() {
   fams ||= FAMS();
-  swap(`<h1>Otvoritve</h1><div class="find"><input id="q" type="search" placeholder="Išči po imenu, npr. sicilijanska" aria-label="Išči otvoritev" value="${esc(query)}"><a class="btn" href="#deska">Išči na deski</a></div><div id="res"></div>`);
+  swap(`<h1>Otvoritve</h1><a class="btn primary wide" href="#raziskuj">Raziskuj na deski</a><p class="sub">Sam premikaš, aplikacija pa pove, kaj poteza naredi in kateri odgovori so dobri.</p><div class="find"><input id="q" type="search" placeholder="Išči po imenu, npr. sicilijanska" aria-label="Išči otvoritev" value="${esc(query)}"></div><div id="res"></div>`);
   const q = $('#q'); q.oninput = () => { query = q.value; list(); }; list();
 }
 function list() {
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = norm(query.trim()), r = $('#res');
   if (q.length > 1) {
     const ws = q.split(/\s+/), hit = lib.o.filter(o => { const t = norm(o[1] + ' ' + slo(family(o)) + ' ' + o[0]); return ws.every(w => t.includes(w)); });
-    r.innerHTML = `<p class="sub">${plural(hit.length, 'zadetek', 'zadetka', 'zadetki', 'zadetkov')}</p><ul class="list">${hit.slice(0, 120).map(o => `<li><a href="#o/${o.i}"><b>${esc(o[1])}</b><span>${esc(numbered(o[2].split(' ')))}</span></a></li>`).join('')}</ul>`; return;
+    const maps = fams.filter(([f]) => { const t = norm(f + ' ' + folderName(f)); return ws.every(w => t.includes(w)); });
+    r.innerHTML = `${maps.length ? `<ul class="cards">${maps.slice(0, 8).map(card).join('')}</ul>` : ''}<p class="sub">${plural(hit.length, 'zadetek', 'zadetka', 'zadetki', 'zadetkov')}</p><ul class="list">${hit.slice(0, 120).map(o => `<li><a href="#o/${o.i}"><b>${esc(o[1])}</b><span>${esc(numbered(o[2].split(' ')))}</span></a></li>`).join('')}</ul>`; return;
   }
-  r.innerHTML = `<h2>Vodene lekcije</h2><ul class="cards">${lessonOrder().map(({ L, n }) => {
-    const k = L.lines.filter((_, i) => S.cards[`l/${L.id}/${i}`]).length;
-    return `<li><a href="#l/${L.id}"><b>${esc(L.title)}</b><span>${L.side === 'w' ? 'Za belega' : 'Za črnega'}, ${k}/${L.lines.length} predelano${n ? `. V tvojih partijah: ${n}×` : ''}</span></a></li>`; }).join('')}</ul>
-    <h2>Vse otvoritve</h2><p class="sub">${count(lib.o)} otvoritev in variant v ${fams.length} družinah</p>
-    <ul class="list">${fams.map(([f, a]) => `<li><a href="#f/${encodeURIComponent(f)}"><b>${esc(slo(f))}</b><span>${esc(f)}, ${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}</span></a></li>`).join('')}</ul>`;
+  const mine = [...new Set(lessonOrder().map(({ L }) => folder(L.opening.split(':')[0])))].map(f => fams.find(x => x[0] === f)).filter(Boolean);
+  r.innerHTML = `<h2>Mape z vodenimi lekcijami</h2><ul class="cards">${mine.map(card).join('')}</ul>
+    <h2>Vse otvoritve</h2><p class="sub">${count(lib.o)} otvoritev in variant v ${fams.length} mapah</p>
+    <ul class="list">${fams.map(([f, a]) => `<li><a href="#f/${encodeURIComponent(f)}"><b>${esc(folderName(f))}</b><span>${esc(f)}, ${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}</span></a></li>`).join('')}</ul>`;
+}
+function card([f, a]) {
+  const ls = inFolder(f), n = ls.reduce((s, L) => s + L.lines.length, 0), k = ls.reduce((s, L) => s + L.lines.filter((_, i) => S.cards[`l/${L.id}/${i}`]).length, 0);
+  return `<li><a href="#f/${encodeURIComponent(f)}"><b>${esc(folderName(f))}</b><span>${n ? `${lineCount(n)}, ${k} predelanih, ` : ''}${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}</span></a></li>`;
 }
 const ideas = f => { const [, i, w, b] = lib.f[f]; return `<section class="idea"><p class="lead">${esc(i)}</p><dl><div><dt>Načrt belega</dt><dd>${esc(w)}</dd></div><div><dt>Načrt črnega</dt><dd>${esc(b)}</dd></div></dl></section>`; };
-function viewFamily(f) {
-  fams ||= FAMS(); const a = fams.find(x => x[0] === f)?.[1]; if (!a) return viewOpenings();
-  const ls = lessons.filter(L => L.opening.startsWith(f));
-  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(slo(f))}</h1><p class="sub">${esc(f)}</p>${ideas(f)}
-    ${ls.length ? `<h2>Vodene lekcije</h2><ul class="cards">${ls.map(L => `<li><a href="#l/${L.id}"><b>${esc(L.title)}</b><span>${L.side === 'w' ? 'Za belega' : 'Za črnega'}</span></a></li>`).join('')}</ul>` : ''}
-    <h2>Variante</h2><ul class="list">${a.map(item).join('')}</ul>${srcOf(f)}${mark(f, status(f) + ' Poteze variant so iz zbirke Lichess.')}`); wireFlag();
+/** Mapa ene otvoritve: ideja, raziskovanje, vse vodene linije s pomočjo in vse poimenovane variante. */
+function viewFamily(f, open) {
+  fams ||= FAMS(); f = folder(f); const a = fams.find(x => x[0] === f)?.[1]; if (!a) return viewOpenings();
+  const subs = [...new Set(a.map(family))].sort((x, y) => x.length - y.length), ls = inFolder(f), groups = new Map();
+  for (const o of a) { const g = (family(o) === f ? '' : slo(family(o))) || variant(o).split(',')[0]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
+  const gs = [...groups].sort((x, y) => !y[0] - !x[0] || y[1].length - x[1].length);
+  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(folderName(f))}</h1><p class="sub">${esc(f)}</p>${ideas(subs[0])}
+    <a class="btn primary wide" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj na deski</a>
+    ${ls.length ? `<h2>Vodene linije</h2>${ls.map(L => lessonBlock(L, open ? L.id === open : L === ls[0])).join('')}` : ''}
+    <h2>Vse variante</h2><p class="sub">${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}. Dotakni se katere koli in te popeljem skoznjo.</p>
+    ${gs.map(([g, os]) => os.length === 1 || !g ? `<ul class="list">${os.map(item).join('')}</ul>` : `<details class="grp" ${gs.length < 3 ? 'open' : ''}><summary><b>${esc(g)}</b> <span class="sub">${os.length}</span></summary><ul class="list">${os.map(item).join('')}</ul></details>`).join('')}
+    ${subs.slice(1).map(s => `<details><summary><b>${esc(slo(s))}: ideja</b></summary>${ideas(s)}</details>`).join('')}${srcOf(subs[0])}${mark(subs[0], status(subs[0]) + ' Poteze variant so iz zbirke Lichess.')}`);
+  wireLessons(ls); wireFlag();
+  if (open) document.getElementById('L-' + open)?.scrollIntoView();
 }
+function lessonBlock(L, open) {
+  const k = L.lines.filter((_, i) => S.cards[`l/${L.id}/${i}`]).length;
+  return `<details class="lesson" id="L-${L.id}" ${open ? 'open' : ''}><summary><span><b>${esc(L.title)}</b><span class="sub">${L.side === 'w' ? 'Za belega' : 'Za črnega'}, ${k}/${L.lines.length} predelano</span></span></summary>
+    <p class="lead">${esc(L.intro)}</p>${L.gambit ? '<p class="note">Gambit: nekatere poteze so po oceni računalnika slabše, a praktično nevarne.</p>' : ''}
+    ${L.plan.length ? `<details class="help"><summary><b>Pomoč: ideje, napake in odgovori</b></summary>${helpHtml(L)}</details>` : ''}
+    <ul class="lines">${L.lines.map((l, i) => { const c = S.cards[`l/${L.id}/${i}`]?.card; return `<li><h3>${esc(l.title)}</h3>${l.goal ? `<p>${esc(l.goal)}</p>` : ''}<p class="trail">${esc(numbered(l.moves.map(m => m[0])))}</p>${c ? `<p class="sub">Naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}</p>` : ''}<div data-l="${L.id}/${i}">${modes().replace('<div class="modes">', `<div class="modes four"><a class="btn" href="#p/${L.id}/${i}">Predogled</a>`)}</div></li>`; }).join('')}</ul>
+    <h3>Preberi in poglej več</h3><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + L.id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}</details>`;
+}
+function wireLessons(ls) {
+  view.querySelectorAll('[data-l]').forEach(d => d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const id = d.dataset.l.split('/')[0], L = ls.find(x => x.id === id); play(d.dataset.l, b.dataset.m, undefined, () => viewFamily(L.opening.split(':')[0], id));
+  }));
+}
+function viewLesson(id) { const L = lessons.find(x => x.id === id); return L ? viewFamily(L.opening.split(':')[0], id) : viewOpenings(); }
 const book = u => `https://en.wikibooks.org/wiki/${u.split('/').map(x => encodeURIComponent(x.replace(/ /g, '_'))).join('/')}`;
 const srcOf = f => { const u = lib.f[f][4]; return u ? `<p><a href="${esc(/^https/.test(u) ? u : book(u))}" target="_blank" rel="noopener">Preberi več (v angleščini)</a></p>` : ''; };
 const status = f => lib.f[f][4] ? 'Ideja je primerjana z neodvisnim virom.' : 'Osnutek ideje, še brez primerjave z virom.';
@@ -122,47 +152,101 @@ function play(id, mode, side, back) {
 function viewOpening(i, side) {
   const o = lib.o[i]; if (!o) return viewOpenings();
   const id = 'o/' + i, sans = o[2].split(' '), f = family(o); side ||= sans.length % 2 ? 'w' : 'b';
-  swap(`<a class="back" href="#f/${encodeURIComponent(f)}">${esc(slo(f))}</a><h1>${esc(variant(o) || slo(f))}</h1><p class="sub">${esc(o[1])} (${esc(o[0])})</p>
-    <section class="ex"><div class="boardwrap"></div><div class="panel"><p class="trail">${esc(numbered(sans))}</p><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}<h2>Pogosti odgovori</h2><div id="exp"></div></div></section>
+  swap(`<a class="back" href="#f/${encodeURIComponent(folder(f))}">${esc(folderName(folder(f)))}</a><h1>${esc(variant(o) || slo(f))}</h1><p class="sub">${esc(o[1])} (${esc(o[0])})</p>
+    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel"><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}<div id="exp"></div></div></section>
     <h2>Ideja otvoritve</h2>${ideas(f)}${o[5] ? `<p><a href="${esc(book(o[5]))}" target="_blank" rel="noopener">Preberi več o tej varianti (v angleščini)</a></p>` : srcOf(f)}${mark(id, 'Ideja velja za celo družino. ' + status(f) + ' Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`);
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, side, () => viewOpening(i, side)));
   view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => viewOpening(i, b.dataset.side));
   wireFlag(); stop = explorer($('.boardwrap'), $('#exp'), sans, side);
 }
-/** Deska s pogostimi odgovori; vleči je mogoče obe strani. */
-function explorer(host, out, sans, side, onName) {
-  let cur = [...sans], alive = true; const base = sans.length;
-  const bd = makeBoard(host, { fen: undefined, side, onMove: m => { cur.push(m.san); draw(); } });
-  function draw() {
-    const st = line(cur), x = st.at(-1); bd.set(x ? x.fen : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); bd.allow('both');
-    const r = replies(bd.chess.fen()), o = nameOf(cur); onName?.(o, cur);
-    out.innerHTML = `${cur.length > base || onName ? `<p class="trail">${esc(numbered(cur)) || 'Začetni položaj'}</p>${cur.length ? `<p>${esc(describe(x.before, x.san))}</p>` : ''}` : ''}
-      ${r.moves.length ? `<ul class="reps">${r.moves.map(([s, p, w]) => `<li><button data-s="${esc(s)}"><b>${esc(sl(s))}</b><span class="track"><i style="width:${p}%"></i></span><span>${p} %</span><span class="pt">beli ${w} %</span></button></li>`).join('')}</ul><p class="sub">Iz ${r.n.toLocaleString('sl-SI')} partij igralcev 1500–2000 na Lichess. Desno je delež točk belega.</p>` : '<p class="sub">Za ta položaj ni dovolj partij. Potezo lahko odigraš na deski ali vprašaš računalnik.</p>'}
-      <div class="acts">${cur.length > (onName ? 0 : base) ? '<button data-b>Nazaj</button>' : ''}<button data-e>Oceni položaj</button></div><p id="ev"></p>`;
-    out.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { cur.push(b.dataset.s); draw(); });
-    const bk = out.querySelector('[data-b]'); if (bk) bk.onclick = () => { cur.pop(); draw(); };
-    out.querySelector('[data-e]').onclick = async () => {
-      const e = out.querySelector('#ev'), fen = bd.chess.fen(); e.textContent = 'Računam …';
-      const a = await analyse(fen, 400000, true).catch(() => null); if (!alive || bd.chess.fen() !== fen) return;
-      if (!a) return void (e.textContent = 'Ocena ni na voljo.');
-      const cp = a.cp * (fen.split(' ')[1] === 'w' ? 1 : -1), c = new (bd.chess.constructor)(fen), pv = [];
-      for (const u of a.pv.slice(0, 5)) try { pv.push(sl(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)); } catch { break; }
-      e.textContent = `${evalNum(cp)} ${evalText(cp)}. Najbolje: ${pv.join(' ')}`; bd.arrow(a.pv[0]);
-    };
+const VERDICT = [[3, 'Dobra poteza', 'good'], [8, 'Igralna poteza', 'good'], [13, 'Netočna poteza', 'meh'], [22, 'Napaka', 'bad'], [101, 'Huda napaka', 'bad']];
+/** Prosto raziskovanje: po vsaki potezi razlaga, sodba in dobri odgovori. */
+function explorer(host, out, sans, side, o = {}) {
+  let cur = [...sans], ahead = o.ahead || [], alive = true, auto = false, turn = 0; const seen = new Map();
+  const bd = makeBoard(host, { fen: undefined, side, onMove: m => push(m.san) });
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const evalAt = (fen, id) => { if (seen.has(fen)) return Promise.resolve(seen.get(fen)); return analyse(fen, 260000, true, 3, () => alive && id === turn).catch(() => undefined).then(r => { if (r) seen.set(fen, r); return r; }); };
+  const why = (fen, san) => lessonMoves(fen)[san]?.t || describe(fen, san);
+  const toSan = (fen, uci) => new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+  // ahead: poteze, ki jih puščica desno še lahko predvaja
+  const push = san => { ahead = ahead[0] === san ? ahead.slice(1) : []; cur.push(san); draw(true); };
+  const back = () => { if (cur.length) { ahead = [cur.at(-1), ...ahead]; cur.pop(); draw(); } };
+  const forward = async () => {
+    const id = turn, f = bd.chess.fen(); let s = ahead[0] || replies(f).moves[0]?.[0];
+    if (!s && !bd.chess.isGameOver()) { const r = await evalAt(f, id); if (!alive || id !== turn) return; s = r?.pv[0] && toSan(f, r.pv[0]); }
+    if (s) { ahead = ahead.slice(1); cur.push(s); draw(); }
+  };
+  const steps = document.createElement('div'); steps.className = 'steps';
+  steps.innerHTML = '<button aria-label="Na začetek">«</button><button aria-label="Prejšnja poteza">‹</button><button aria-label="Naslednja poteza">›</button><button aria-label="Na konec">»</button>';
+  const [first, prevB, nextB, lastB] = steps.children; host.after(steps);
+  first.onclick = () => { ahead = [...cur, ...ahead]; cur = []; draw(); }; prevB.onclick = back; nextB.onclick = forward; lastB.onclick = () => { cur = [...cur, ...ahead]; ahead = []; draw(); };
+  const keys = e => { if (e.target.matches?.('input,textarea')) return; if (e.key === 'ArrowLeft') back(); else if (e.key === 'ArrowRight') forward(); };
+  addEventListener('keydown', keys);
+  function draw(moved) {
+    const id = ++turn, st = line(cur), x = st.at(-1), fen = x ? x.fen : start, w = fen.split(' ')[1] === 'w', les = x && lessonMoves(x.before)[x.san];
+    bd.set(fen, x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); bd.allow('both');
+    const r = replies(fen), nm = nameOf(cur), pop = new Map(r.moves.map(([s, p, pt]) => [s, [p, pt]])), known = lessonMoves(fen);
+    first.disabled = prevB.disabled = !cur.length; lastB.disabled = !ahead.length; nextB.disabled = bd.chess.isGameOver();
+    const fam = nm ? family(nm) : o.fam, over = bd.chess.isGameOver();
+    out.innerHTML = `<p class="name">${nm ? `<a href="#o/${nm.i}"><b>${esc(slo(family(nm)))}</b>${variant(nm) ? ', ' + esc(variant(nm)) : ''}</a>` : 'Odigraj potezo za katero koli stran.'}</p>
+      <p class="trail">${esc(numbered(cur)) || 'Začetni položaj'}${ahead.length ? ` <span class="ahead">${esc(numbered([...cur, ...ahead]).split(' ').slice(numbered(cur).split(' ').filter(Boolean).length).join(' '))}</span>` : ''}</p>
+      ${x ? `<div class="msg" id="mv" aria-live="polite"><p><b>${esc(numbered(cur).split(' ').at(-1))}</b> <span id="vd"></span></p><p>${esc(why(x.before, x.san))}</p><div id="more"></div>${les ? `<p class="sub">Iz lekcije <a href="#l/${les.L.id}">${esc(les.L.title)}: ${esc(les.title)}</a></p>` : ''}</div>` : ''}
+      ${over ? `<p><b>${bd.chess.isCheckmate() ? 'Mat.' : 'Remi.'}</b></p>` : `<h2>Dobri odgovori ${w ? 'belega' : 'črnega'}</h2><div id="best"><p class="sub">Računam …</p></div>`}
+      <div class="acts"><button data-f>Obrni desko</button></div>
+      <label class="check"><input type="checkbox" id="auto" ${auto ? 'checked' : ''}> Nasprotnik naj odgovarja sam</label>
+      ${r.moves.length ? `<h2>Kaj igrajo drugi</h2><ul class="reps">${r.moves.map(([s, p, pt]) => `<li><button data-s="${esc(s)}"><b>${esc(sl(s))}</b><span class="track"><i style="width:${p}%"></i></span><span>${p} %</span><span class="pt">beli ${pt} %</span></button></li>`).join('')}</ul><p class="sub">Iz ${r.n.toLocaleString('sl-SI')} partij igralcev 1500–2000 na Lichess. Desno je delež točk belega.</p>` : ''}
+      ${fam ? `<details><summary><b>Načrt v tej otvoritvi</b></summary>${ideas(fam)}</details>` : ''}`;
+    wire();
+    const yours = moved && auto && !over;
+    if (yours) bd.allow(null);
+    judge(id, x, fen, { over, known, pop, les, yours });
   }
-  draw(); return () => { alive = false; bd.destroy(); };
+  function wire() {
+    out.querySelectorAll('[data-s]').forEach(b => b.onclick = () => push(b.dataset.s));
+    const on = (s, f) => { const b = out.querySelector(s); if (b) b.onclick = f; };
+    on('[data-f]', () => { side = side === 'w' ? 'b' : 'w'; bd.flip(side); });
+    out.querySelector('#auto').onchange = e => { auto = e.target.checked; };
+  }
+  async function judge(id, x, fen, { over, known, pop, les, yours }) {
+    const ok = () => alive && id === turn, w = fen.split(' ')[1] === 'w' ? 1 : -1;
+    const now = over ? { cp: bd.chess.isCheckmate() ? -3000 : 0, top: [] } : await evalAt(fen, id); if (!ok()) return;
+    if (!over) {
+      const box = out.querySelector('#best');
+      if (!now) box.innerHTML = '<p class="sub">Ocena ni na voljo. Spodaj so poteze iz partij.</p>';
+      else {
+        const tops = now.top.filter(t => chance(now.cp) - chance(t.cp) <= 8).map(t => [toSan(fen, t.pv[0]), t.cp * w, 0]);
+        for (const [s, k] of Object.entries(known)) if (k.mine && !tops.some(t => t[0] === s)) tops.push([s, null, 1]);
+        box.innerHTML = `<p class="sub">${evalNum(now.cp * w)} ${evalText(now.cp * w)}</p><ul class="best">${tops.map(([s, cp, g]) => `<li><button class="row" data-s="${esc(s)}"><b>${esc(sl(s))}</b> <i>${cp === null ? 'iz lekcije' : evalNum(cp)}</i><span>${esc(why(fen, s))}${pop.has(s) ? ` Igra jo ${pop.get(s)[0]} % igralcev.` : ''}</span></button></li>`).join('')}</ul>`;
+        box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => push(b.dataset.s));
+      }
+    }
+    if (yours) setTimeout(() => { if (ok()) reply(fen, now, pop); }, 700);
+    if (!x || !now) return;
+    const prev = await evalAt(x.before, id); if (!ok() || !prev) return;
+    const loss = Math.max(0, chance(prev.cp) - chance(-now.cp)), best = toSan(x.before, prev.pv[0]), [, t, cls] = best === x.san ? VERDICT[0] : VERDICT.find(v => loss <= v[0]);
+    const gambit = les?.mine && loss > 8, box = out.querySelector('#mv');
+    box.className = 'msg ' + (gambit ? '' : cls); out.querySelector('#vd').textContent = best === x.san ? 'Najboljša poteza' : gambit ? 'Zavestno tveganje iz lekcije' : t;
+    out.querySelector('#more').innerHTML = loss > 8 ? `${!over && now.pv[0] ? `<p>Najmočnejši odgovor je <b>${esc(sl(toSan(fen, now.pv[0])))}</b>. ${esc(why(fen, toSan(fen, now.pv[0])))}</p>` : ''}<p>Bolje je bilo <b>${esc(sl(best))}</b>. ${esc(why(x.before, best))}</p>` : best !== x.san && loss > 3 ? `<p>Računalnik ima rajši <b>${esc(sl(best))}</b>.</p>` : '';
+  }
+  /** Odgovor nasprotnika: naključno po pogostosti v partijah, sicer najboljša poteza. */
+  function reply(fen, now, pop) {
+    let s = null, n = Math.random() * [...pop.values()].reduce((a, [p]) => a + p, 0);
+    for (const [m, [p]] of pop) if ((n -= p) <= 0) { s = m; break; }
+    s ||= now?.pv[0] && toSan(fen, now.pv[0]); if (!s) return bd.allow('both');
+    ahead = []; cur.push(s); draw();
+  }
+  draw(); return () => { alive = false; removeEventListener('keydown', keys); bd.destroy(); };
 }
-function viewBoard() {
-  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>Išči na deski</h1><section class="ex"><div class="boardwrap"></div><div class="panel"><p id="nm"></p><div id="exp"></div></div></section>`);
-  stop = explorer($('.boardwrap'), $('#exp'), [], 'w', o => $('#nm').innerHTML = o ? `<a href="#o/${o.i}"><b>${esc(slo(family(o)))}</b>${variant(o) ? ', ' + esc(variant(o)) : ''}</a>` : 'Odigraj poteze in poiskal bom ime otvoritve.');
+/** Predogled vodene linije: puščici samo listata poteze, nič se ne beleži. */
+function viewPreview(id) {
+  const G = getLine(id); if (!G) return viewOpenings();
+  swap(`<a class="back" href="#l/${G.L.id}">${esc(G.L.title)}</a><h1>${esc(G.L.lines[+id.split('/')[1]].title)}</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`);
+  stop = explorer($('.boardwrap'), $('#exp'), [], G.side, { fam: G.L.opening.split(':')[0], ahead: G.steps.map(s => s.san) });
 }
-function viewLesson(id) {
-  const L = lessons.find(x => x.id === id); if (!L) return viewOpenings();
-  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(L.title)}</h1><p class="lead">${esc(L.intro)}</p>
-    ${L.gambit ? '<p class="note">Gambit: nekatere poteze so po oceni računalnika slabše, a praktično nevarne.</p>' : ''}
-    <ul class="lines">${L.lines.map((l, i) => { const c = S.cards[`l/${id}/${i}`]?.card; return `<li><h2>${esc(l.title)}</h2><p class="trail">${esc(numbered(l.moves.map(m => m[0])))}</p><p class="sub">${c ? `Naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}` : 'Še ni predelano'}</p><div data-l="${i}">${modes()}</div></li>`; }).join('')}</ul>
-    <h2>Preberi in poglej več</h2><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}`);
-  view.querySelectorAll('[data-l]').forEach(d => d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(`${id}/${d.dataset.l}`, b.dataset.m, undefined, () => viewLesson(id)))); wireFlag();
+function viewExplore(f) {
+  fams ||= FAMS(); const a = f && fams.find(x => x[0] === f)?.[1], base = a ? a.reduce((m, o) => o[2].length < m.length ? o[2] : m, a[0][2]).split(' ') : [];
+  swap(`<a class="back" href="${a ? '#f/' + encodeURIComponent(f) : '#otvoritve'}">${a ? esc(folderName(f)) : 'Otvoritve'}</a><h1>Raziskuj</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`);
+  const L = a && inFolder(f)[0]; stop = explorer($('.boardwrap'), $('#exp'), base, L ? L.side : base.length % 2 || !a ? 'w' : 'b', { fam: a && family(a[0]) });
 }
 
 /* ---------- Partije ---------- */
@@ -259,8 +343,8 @@ const NAV = [['danes', 'Danes'], ['uganke', 'Uganke'], ['otvoritve', 'Otvoritve'
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'danes', [a, ...r] = h.split('/'), arg = r.join('/');
   if (a === 'vadba') { if (!view.querySelector('.ex')) { runSession(); } nav('danes'); return; }
-  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', g: 'partije' }[a] || a);
-  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: viewBoard, o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
+  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', g: 'partije' }[a] || a);
+  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
 }
 function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}>${t}</a>`).join(''); }
 

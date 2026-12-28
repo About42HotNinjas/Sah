@@ -19,3 +19,10 @@ test('napaka v partiji postane vaja', async () => {
   const { errs } = await findErrors(p, async fen => fen === moves[6].before ? { cp: 120, pv: ['f3d4'] } : fen === moves[7].before ? { cp: 150, pv: ['d8g5'] } : { cp: 0, pv: ['a2a3'] });
   assert.equal(errs[0].played, 'Nxe5'); assert.equal(errs[0].pv[0], 'Nxd4'); assert.equal(errs[0].type, 'opening');
 });
+
+test('lekcije imajo pomoč in vse Birdove linije so v isti mapi', () => {
+  const L = JSON.parse(readFileSync(new URL('../data/lessons.json', import.meta.url)));
+  for (const l of L) { assert.ok(l.plan.length && l.avoid.length && l.help.length, l.id); for (const x of [...l.plan, ...l.avoid, ...l.help]) assert.equal(x.length, 2, `${l.id}: ${x[0]}`); }
+  const bird = L.filter(l => l.lines.every(x => x.moves[0][0] === 'f4'));
+  assert.deepEqual(new Set(bird.map(l => l.opening.split(':')[0])), new Set(['Bird Opening']));
+});

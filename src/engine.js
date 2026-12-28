@@ -1,5 +1,5 @@
 /** Tanek ovoj okoli Stockfisha v ločeni niti. Zahteve tečejo ena za drugo; nujne gredo naprej. */
-let w, queue = [], cur = null, ready, dog;
+let w, queue = [], cur = null, ready, dog, multi = 1;
 const LIMIT = 40000;
 /** Če motor obstane, ga zaženemo znova in isto zahtevo poskusimo še enkrat. */
 function revive() {
@@ -10,7 +10,7 @@ function revive() {
 function start() {
   if (ready) return ready;
   ready = new Promise((ok, no) => {
-    w = new Worker('engine/stockfish-19-lite-single.js');
+    w = new Worker('engine/stockfish-19-lite-single.js'); multi = 1;
     const slow = setTimeout(() => { w.terminate(); ready = null; no(new Error('Stockfish se ni zagnal.')); }, LIMIT);
     w.onerror = e => { clearTimeout(slow); if (cur) return revive(); ready = null; no(new Error('Stockfish se ni zagnal: ' + (e.message || ''))); };
     w.onmessage = ({ data }) => {
@@ -18,10 +18,13 @@ function start() {
       if (s.startsWith('uciok')) { w.postMessage('setoption name Hash value 32'); w.postMessage('isready'); }
       else if (s.startsWith('readyok')) { clearTimeout(slow); ok(); }
       else if (cur && s.startsWith('info') && s.includes(' pv ')) {
-        const m = s.match(/score (cp|mate) (-?\d+)/), pv = s.split(' pv ')[1].trim().split(' ');
-        if (m && !/ (upper|lower)bound /.test(s)) cur.last = { cp: m[1] === 'mate' ? (+m[2] > 0 ? 3000 - +m[2] : -3000 - +m[2]) : +m[2], pv };
+        const m = s.match(/score (cp|mate) (-?\d+)/), pv = s.split(' pv ')[1].trim().split(' '), k = +(s.match(/ multipv (\d+)/)?.[1] || 1);
+        if (m && !/ (upper|lower)bound /.test(s)) {
+          const r = { cp: m[1] === 'mate' ? (+m[2] > 0 ? 3000 - +m[2] : -3000 - +m[2]) : +m[2], pv };
+          cur.top[k - 1] = r; if (k === 1) cur.last = r;
+        }
       } else if (cur && s.startsWith('bestmove')) {
-        clearTimeout(dog); const c = cur; cur = null; c.ok(c.last ? { ...c.last, best: s.split(' ')[1] } : null); pump();
+        clearTimeout(dog); const c = cur; cur = null; c.ok(c.last ? { ...c.last, best: s.split(' ')[1], top: c.top.filter(Boolean) } : null); pump();
       }
     };
     w.postMessage('uci');
@@ -29,12 +32,14 @@ function start() {
   return ready;
 }
 function pump() {
+  while (queue.length && queue[0].alive && !queue[0].alive()) queue.shift().ok(null);
   if (cur || !queue.length) return;
-  cur = queue.shift(); clearTimeout(dog); dog = setTimeout(revive, LIMIT);
+  cur = queue.shift(); cur.top = []; clearTimeout(dog); dog = setTimeout(revive, LIMIT);
+  if (cur.multi !== multi) w.postMessage('setoption name MultiPV value ' + (multi = cur.multi));
   w.postMessage('position fen ' + cur.fen); w.postMessage('go nodes ' + cur.nodes);
 }
-/** Ocena z vidika strani na potezi: {cp, pv (uci), best}. */
-export async function analyse(fen, nodes = 150000, urgent = false) {
+/** Ocena z vidika strani na potezi: {cp, pv (uci), best, top}. Zahteva, ki po alive() ni več potrebna, vrne null. */
+export async function analyse(fen, nodes = 150000, urgent = false, lines = 1, alive = null) {
   await start();
-  return new Promise((ok, no) => { const j = { fen, nodes, ok, no, last: null }; urgent ? queue.unshift(j) : queue.push(j); pump(); });
+  return new Promise((ok, no) => { const j = { fen, nodes, ok, no, alive, multi: lines, top: [], last: null }; urgent ? queue.unshift(j) : queue.push(j); pump(); });
 }

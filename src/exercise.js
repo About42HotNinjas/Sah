@@ -6,6 +6,10 @@ import { TYPES } from './games.js';
 import { esc, sl, chance, numbered } from './util.js';
 import { slo, lib } from './data.js';
 
+function sheet(html) {
+  const d = document.createElement('dialog'); d.className = 'sheet'; d.innerHTML = `<div class="help">${html}</div><button class="primary">Nazaj na desko</button>`;
+  d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const uciOf = m => m.from + m.to + (m.promotion || '');
 const THEME = { fork: 'vilice', pin: 'vezava', skewer: 'nabodalo', discoveredAttack: 'odkriti napad', hangingPiece: 'nebranjena figura', trappedPiece: 'ujeta figura', deflection: 'odvračanje', attraction: 'privabljanje', backRankMate: 'mat na zadnji vrsti', sacrifice: 'žrtev', defensiveMove: 'obrambna poteza', quietMove: 'tiha poteza', intermezzo: 'vmesna poteza', promotion: 'promocija', advancedPawn: 'napredovani kmet', mateIn1: 'mat v 1', mateIn2: 'mat v 2', mateIn3: 'mat v 3', kingsideAttack: 'napad na kraljevem krilu', exposedKing: 'odprt kralj', rookEndgame: 'trdnjavska končnica', pawnEndgame: 'kmečka končnica', bishopEndgame: 'lovska končnica', knightEndgame: 'skakaška končnica', queenEndgame: 'damska končnica', capturingDefender: 'odstranitev branilca', clearance: 'sprostitev polja', xRayAttack: 'rentgenski napad', zugzwang: 'nujnica', equality: 'reševanje remija' };
@@ -88,6 +92,11 @@ export function mistake(host, e, g, done, label = 'Iz tvoje partije') {
 }
 
 /** Linija otvoritve. mode: 'read' (razloži), 'guide' (vodi me), 'test' (preveri me). */
+/** Pomoč lekcije: načrti, napake in odgovori na vprašanja. */
+export function helpHtml(L) {
+  const part = (t, a, cls = '') => a?.length ? `<h3>${t}</h3><dl class="${cls}">${a.map(([x, y]) => `<div><dt>${esc(x)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : '';
+  return part('Ideje in načrti', L.plan) + part('Česa ne delati', L.avoid, 'no') + part('Kaj če …', L.help);
+}
 export function opening(host, L, mode, done) {
   const N = L.steps.length, note = k => L.notes?.[k] || describe(L.steps[k].before, L.steps[k].san);
   const f = frame(host, { title: L.title, sub: { read: 'Razlaga poteze za potezo', guide: `Vodi me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}`, test: `Preveri me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}` }[mode] });
@@ -99,7 +108,7 @@ export function opening(host, L, mode, done) {
   if (mode === 'read') {
     const go = k => {
       i = Math.max(0, Math.min(N, k)); bd.set(at(i), last(i));
-      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : 'Klikni Naprej in preberi, čemu služi vsaka poteza.'}</p>`);
+      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : `${L.goal ? esc(L.goal) + ' ' : ''}Klikni Naprej in preberi, čemu služi vsaka poteza.`}</p>`);
       f.acts([['Nazaj', () => go(i - 1)], i < N ? ['Naprej', () => go(i + 1), true] : ['Zdaj igraj sam', () => done({ ok: true, read: true }), true]]);
     };
     go(0); return () => bd.destroy();
@@ -112,8 +121,16 @@ export function opening(host, L, mode, done) {
       bd.play(sans[i]); const k = i++; if (i >= N) return finish(mode === 'guide' ? `<p><b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>` : '');
       if (mode === 'guide') html += `<p>Nasprotnik: <b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>`;
     }
-    miss = 0; say(html + '<p class="ask">Tvoja poteza.</p>'); bd.allow(L.side);
-    f.acts([['Namig', () => { hint = true; bd.mark(L.steps[i].uci.slice(0, 2)); }], ['Pokaži potezo', () => { errs++; bd.arrow(L.steps[i].uci); }]]);
+    miss = 0; let level = 0; const ask = html + '<p class="ask">Tvoja poteza.</p>'; say(ask); bd.allow(L.side);
+    const help = () => { // ideja, nato figura, nato poteza
+      level++; hint = true; const own = note(i), auto = describe(L.steps[i].before, L.steps[i].san), idea = own.length < 30 && own !== auto ? `${own} ${auto}` : own;
+      if (level > 2) { if (level === 3) errs++; bd.arrow(L.steps[i].uci); }
+      else if (level === 2) bd.mark(L.steps[i].uci.slice(0, 2));
+      say(`${ask}<p>Ideja: ${esc(idea)}</p>${level === 2 ? '<p>Premakni označeno figuro.</p>' : ''}`);
+      show(['Kaj naj premaknem?', 'Pokaži potezo'][level - 1]);
+    };
+    const show = t => f.acts([...(t ? [[t, help]] : []), ...(L.L?.plan?.length ? [['Pomoč', () => sheet(helpHtml(L.L))]] : [])]);
+    show('Namig');
   }
   async function tried(m) {
     if (over) return;
