@@ -132,8 +132,9 @@ function viewFamily(f, open) {
   fams ||= FAMS(); f = folder(f); const a = fams.find(x => x[0] === f)?.[1]; if (!a) return viewOpenings();
   const subs = [...new Set(a.map(family))].sort((x, y) => x.length - y.length), ls = inFolder(f), parts = o => [...(family(o) === f ? [] : [slo(family(o))]), ...variant(o).split(/,\s*/).filter(Boolean)];
   if (open) folds.set('L/' + open, true);
-  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(folderName(f))}</h1><p class="sub">${esc(f)}</p>${ideas(subs[0])}
-    <div class="modes"><a class="btn primary" href="#treniraj/${encodeURIComponent(f)}">Treniraj</a><a class="btn" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj</a></div><p class="sub">Pri treningu nasprotnik igra naključno varianto te otvoritve, ti pa iščeš prave poteze.</p>
+  swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(folderName(f))}</h1><p class="sub">${esc(f)}</p>
+    <div class="modes"><a class="btn primary" href="#treniraj/${encodeURIComponent(f)}">Treniraj</a><a class="btn" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj</a></div>
+    ${fold('ideja/' + subs[0], '<b>Ideja in načrti</b>', ideas(subs[0]))}
     ${ls.length ? `<h2>Vodene linije</h2>${ls.map(L => lessonBlock(L, !open && L === ls[0])).join('')}` : ''}
     ${fold('vse/' + f, `<h2>Vse variante</h2> <span class="sub">${new Set(a.filter(o => isDone('o/' + o.i)).map(o => o[1])).size}/${count(a)}</span>`, `<p class="sub">✓ pomeni, da si varianto že naredil.</p>${names(a.map(o => ({ o, parts: parts(o) })), f)}`, !ls.length, 'all')}
     ${subs.slice(1).map(s => fold('ideja/' + s, `<b>${esc(slo(s))}: ideja</b>`, ideas(s))).join('')}${srcOf(subs[0])}${mark(subs[0], status(subs[0]) + ' Poteze variant so iz zbirke Lichess.')}`);
