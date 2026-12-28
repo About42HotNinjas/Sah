@@ -1,13 +1,13 @@
 import { Chess } from 'chess.js';
 import { S, save, log } from './store.js';
 import { lib, lessons, family, folder, variant, slo, nameOf, replies, lessonMoves } from './data.js';
-import { frame, sheet, helpHtml, recommend, pager, free, FREE } from './exercise.js';
+import { frame, sheet, helpHtml, recommend, takeback, free, FREE } from './exercise.js';
 import { makeBoard } from './board.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
 import { esc, sl, chance, line, numbered } from './util.js';
 
-const START = new Chess().fen(), LENGTH = 8, FINE = 5, PLAYABLE = 8;
+const START = new Chess().fen(), LENGTH = 8, FINE = 5, PLAYABLE = 6;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const any = a => a[Math.floor(Math.random() * a.length)];
 const lessonsIn = f => lessons.filter(L => folder(L.opening.split(':')[0]) === f);
@@ -35,13 +35,14 @@ export function train(host, { f, base, side, title, again }) {
   const own = (p, s) => lessonMoves(p)[s]?.mine;
   const why = (p, s) => { const t = lessonMoves(p)[s]?.t, d = describe(p, s); return !t ? d : t.length < 30 && t !== d ? `${t} ${d}` : t; };
   const show = () => { const x = line(cur).at(-1); bd.set(x ? x.fen : START, x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); };
-  const seen = k => { const x = line(cur.slice(0, k)).at(-1); return x ? [x.fen, { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }] : [START]; };
-  const page = pager(host, bd, { count: () => cur.length, ready: () => !busy || over, at: seen, live: () => { show(); bd.allow(over ? 'both' : side); },
-    turn: k => k >= base.length && (k % 2 ? 'b' : 'w') === side ? side : null,
-    text: k => `<p class="trail">${esc(numbered(cur, k)) || 'Začetni položaj'}</p>${k ? `<p><b>${esc(sl(cur[k - 1]))}</b> ${esc(why(seen(k - 1)[0], cur[k - 1]))}</p>` : ''}<p class="sub">${k >= base.length && (k % 2 ? 'b' : 'w') === side ? 'Preizkusi drugo potezo: povem ti, ali je prava, in nadaljuješ od tu. S puščico desno se vrneš.' : 'S puščico desno se vrneš naprej.'}</p>` });
+  const page = takeback(host, { count: () => cur.length, own: k => k >= base.length && (k % 2 ? 'b' : 'w') === side, ready: () => !busy || over,
+    save: () => ({ cur, log0, over }), load: x => restore(x.cur, x.log0, x.over), to: k => restore(cur.slice(0, k), log0.filter(x => x.n < k), false) });
   const idle = v => { busy = !v; page.paint(); };
-  /** Poteza iz starejšega položaja: isto le prelista, druga zavrže nadaljevanje. */
-  function rewind(k) { cur = cur.slice(0, k); log0 = log0.filter(x => x.n < k); mine = log0.length; first = log0.filter(x => x.ok).length; tried = level = 0; target = null; }
+  /** Položaj postane spet živ: poteze, namigi, ocene in odgovori tečejo od tu. */
+  function restore(moves, done, ended) {
+    cur = [...moves]; log0 = done; mine = log0.length; first = log0.filter(x => x.ok).length; tried = level = 0; over = false; turn++; show();
+    if (ended) finish(''); else next();
+  }
   /** Ime variante, ki jo igra nasprotnik; ko je ni, ime doseženega položaja. */
   function label() {
     const n = target && cur.every((s, i) => s === target[i]) ? nameOf(target) : nameOf(cur), o = n || nameOf(cur); if (!o) return;
@@ -96,9 +97,8 @@ export function train(host, { f, base, side, title, again }) {
   }
   function miss() { const k = cur.join(' '); if (!missed.includes(k)) { missed.push(k); if (missed.length > 20) missed.shift(); save(); } }
   async function move(m) {
-    if (over && page.at === null) { show(); bd.allow('both'); return free.open([...cur, m.san], side); }
-    if (page.at === null ? over || busy : busy && !over) return;
-    if (page.at !== null) { const k = page.at; if (cur[k] === m.san) return page.go(k + 1); page.leave(); rewind(k); over = false; turn++; }
+    if (over) { show(); bd.allow('both'); return free.open([...cur, m.san], side); }
+    if (over || busy) return;
     idle(false); bd.allow(null); const p = m.before, id = turn;
     let v = 'good', best = null, reply = null;
     if (!own(p, m.san) && !bd.chess.isCheckmate()) {
@@ -115,9 +115,9 @@ export function train(host, { f, base, side, title, again }) {
       return ask(`<p><b>${esc(sl(m.san))}</b> tu ni dobro.${reply ? ` Nasprotnik odgovori <b>${esc(sl(reply))}</b>. ${esc(why(m.after, reply))}` : ''} Poskusi znova.</p>`, 'bad');
     }
     if (!tried) { first++; const i = missed.indexOf(cur.join(' ')); if (i >= 0) missed.splice(i, 1); }
-    log0.push({ p, s: m.san, n: cur.length, ok: !tried }); mine++; cur.push(m.san); save();
+    log0.push({ p, s: m.san, n: cur.length, ok: !tried }); mine++; cur.push(m.san); page.clear(); save();
     const other = best && best !== m.san;
-    next(`<p><b>${esc(sl(m.san))}</b> ${v === 'ok' ? 'je igralno.' : other ? 'je tudi dobro.' : 'je prav.'} ${esc(why(p, m.san))}${other ? ` V tej postavitvi se igra tudi ${esc(sl(best))}.` : ''}</p>`);
+    next(`<p><b>${esc(sl(m.san))}</b> ${v === 'ok' ? 'je igralno, a ni najboljše.' : other ? 'je tudi dobro.' : 'je prav.'} ${esc(why(p, m.san))}${other ? ` V tej postavitvi se igra tudi ${esc(sl(best))}.` : ''}</p>`);
   }
   /** Odigrana varianta in vodena linija dobita kljukico v mapi. */
   function markDone() {

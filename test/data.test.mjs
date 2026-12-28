@@ -29,5 +29,5 @@ test('lekcije imajo pomoč in vse Birdove linije so v isti mapi', () => {
 
 test('trening: poteza iz lekcije ali skoraj enako dobra poteza velja', async () => {
   const { verdict } = await import('../src/train.js');
-  assert.deepEqual([[0, false], [5, false], [7, false], [20, false], [20, true]].map(([l, o]) => verdict(l, o)), ['good', 'good', 'ok', 'bad', 'good']);
+  assert.deepEqual([[0, false], [5, false], [6, false], [8, false], [20, true]].map(([l, o]) => verdict(l, o)), ['good', 'good', 'ok', 'bad', 'good']);
 });

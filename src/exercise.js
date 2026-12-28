@@ -27,23 +27,20 @@ export function frame(host, { title, sub }) {
 /** Prosto raziskovanje po koncu vaje; odpre ga main.js, vaja pod njim ostane nedotaknjena. */
 export const free = { open() {} };
 export const FREE = '<p class="sub">Zdaj lahko prosto igraš naprej: nasprotnik odgovarja sam, Stockfish pa sproti računa.</p>';
-/** Puščici pod desko listata že odigrane poteze; opis dobi začasno okno, vaja pa počaka. */
-export function pager(host, bd, { count, at, text, ready, live, turn = () => null }) {
+/** Puščica nazaj vzame potezo nazaj na zadnji položaj, kjer je na potezi uporabnik; vaja od tam teče naprej. */
+export function takeback(host, { count, own, ready, save, load, to }) {
   const el = document.createElement('div'); el.className = 'steps';
-  el.innerHTML = '<button aria-label="Na začetek">«</button><button aria-label="Prejšnja poteza">‹</button><button aria-label="Naslednja poteza">›</button><button aria-label="Na trenutni položaj">»</button>';
+  el.innerHTML = '<button aria-label="Od začetka">«</button><button aria-label="Vzemi potezo nazaj">‹</button><button aria-label="Razveljavi vračanje">›</button>';
   const wrap = host.querySelector('.boardwrap'), box = document.createElement('div'); wrap.before(box); box.append(wrap, el);
-  const msg = host.querySelector('.msg'), acts = host.querySelector('.acts'), note = document.createElement('div'); note.className = 'msg'; note.hidden = true; msg.after(note);
-  let v = null; const [a, b, c, d] = el.children, pos = () => v ?? count();
-  const paint = () => { const on = ready(); a.disabled = b.disabled = !on || !pos(); c.disabled = d.disabled = !on || v === null; note.hidden = v === null; msg.hidden = acts.hidden = v !== null; };
-  const go = k => {
-    if (!ready()) return; k = Math.max(0, k);
-    if (k >= count()) { if (v !== null) { v = null; live(); } } else { v = k; const [fen, last] = at(k); bd.set(fen, last); bd.allow(turn(k)); note.innerHTML = text(k); }
-    paint();
-  };
-  a.onclick = () => go(0); b.onclick = () => go(pos() - 1); c.onclick = () => go(pos() + 1); d.onclick = () => go(count());
-  const keys = e => { if (e.target.matches?.('input,textarea') || !el.offsetParent) return; if (e.key === 'ArrowLeft') go(pos() - 1); else if (e.key === 'ArrowRight' && v !== null) go(v + 1); };
+  let undone = []; const [first, back, redo] = el.children;
+  const spots = () => { const a = []; for (let k = 0; k < count(); k++) if (own(k)) a.push(k); return a; };
+  const paint = () => { const on = ready(), any = spots().length; first.disabled = back.disabled = !on || !any; redo.disabled = !on || !undone.length; };
+  const go = k => { if (!ready() || k === undefined) return; undone.push(save()); to(k); paint(); };
+  const again = () => { if (ready() && undone.length) { load(undone.pop()); paint(); } };
+  first.onclick = () => go(spots()[0]); back.onclick = () => go(spots().at(-1)); redo.onclick = again;
+  const keys = e => { if (e.target.matches?.('input,textarea') || !el.offsetParent) return; if (e.key === 'ArrowLeft') go(spots().at(-1)); else if (e.key === 'ArrowRight') again(); };
   addEventListener('keydown', keys); paint();
-  return { paint, go, get at() { return v; }, leave() { v = null; paint(); }, stop() { removeEventListener('keydown', keys); } };
+  return { paint, clear() { undone = []; paint(); }, stop() { removeEventListener('keydown', keys); } };
 }
 
 /** Uganka Lichess: prva poteza je nasprotnikova. done({ok, hint}) po kliku Naprej. */
@@ -151,9 +148,8 @@ export function opening(host, L, mode, done) {
     go(0); return () => bd.destroy();
   }
   let busy = true;
-  const page = pager(host, bd, { count: () => i, ready: () => !busy, at: k => [at(k), last(k)],
-    text: k => `<p class="trail">${esc(numbered(sans, k)) || 'Začetni položaj'}</p>${k ? `<p><b>${esc(sl(sans[k - 1]))}</b> ${esc(note(k - 1))}</p>` : ''}<p class="sub">S puščico desno se vrneš v vajo.</p>`,
-    live: () => { bd.set(at(i), last(i)); bd.allow(over ? 'both' : L.side); }, turn: () => over ? 'both' : null });
+  const resume = () => { over = i >= N; bd.set(at(i), last(i)); if (over) finish(); else next(); };
+  const page = takeback(host, { count: () => i, own: k => L.steps[k]?.color === L.side, ready: () => !busy, save: () => i, load: k => { i = k; resume(); }, to: k => { i = k; resume(); } });
   const idle = v => { busy = !v; page.paint(); };
   const say = (t, c) => f.msg((mode === 'guide' || c ? trail() : '') + t, c);
   async function next(html = '') {
@@ -175,8 +171,8 @@ export function opening(host, L, mode, done) {
     show('Namig');
   }
   async function tried(m) {
-    if (over) { const k = page.at ?? i; page.go(i); bd.set(at(i), last(i)); bd.allow('both'); return free.open([...sans.slice(0, k), m.san], L.side); }
-    if (m.san === sans[i]) { const k = i++; return next(mode === 'guide' ? `<p>Ti: <b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>` : ''); }
+    if (over) { bd.set(at(i), last(i)); bd.allow('both'); return free.open([...sans, m.san], L.side); }
+    if (m.san === sans[i]) { page.clear(); const k = i++; return next(mode === 'guide' ? `<p>Ti: <b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>` : ''); }
     errs++; miss++; bd.allow(null); idle(false);
     say(`<p><b>${esc(sl(m.san))}</b> ni poteza te linije.${mode === 'guide' || miss > 1 ? ` Namig: ${esc(note(i))}` : ''}</p>`, 'bad');
     await wait(700); if (over) return; bd.set(at(i), last(i)); bd.allow(L.side); idle(true); if (miss > 1) bd.arrow(L.steps[i].uci);
