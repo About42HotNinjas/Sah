@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { S, save, log } from './store.js';
 import { lib, lessons, family, folder, variant, slo, nameOf, replies, lessonMoves } from './data.js';
-import { frame, sheet, helpHtml, recommend } from './exercise.js';
+import { frame, sheet, helpHtml, recommend, pager } from './exercise.js';
 import { makeBoard } from './board.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
@@ -27,14 +27,26 @@ export function train(host, { f, base, side, title, again }) {
   const ui = frame(host, { title, sub: `Treniraj: igraš ${side === 'w' ? 'belega' : 'črnega'}` });
   const missed = (S.miss ||= {})[f] ||= [];
   let cur = [...base], over = false, turn = 0, target = null, mine = 0, first = 0, tried = 0, level = 0, evals = new Map(), busy = true;
-  const log0 = [];
+  let log0 = [], logged = false;
   const bd = makeBoard(ui.board, { fen: START, side, onMove: move, bar: true });
   const fen = () => bd.chess.fen();
-  const evalAt = p => { if (!evals.has(p)) evals.set(p, analyse(p, 260000, true, 3, () => !over).catch(() => null)); return evals.get(p); };
+  const evalAt = p => { if (!evals.has(p)) evals.set(p, analyse(p, 260000, true, 3, () => !over).catch(() => null).then(r => { if (!r) evals.delete(p); return r; })); return evals.get(p); };
   const san = (p, u) => new Chess(p).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san;
   const own = (p, s) => lessonMoves(p)[s]?.mine;
   const why = (p, s) => { const t = lessonMoves(p)[s]?.t, d = describe(p, s); return !t ? d : t.length < 30 && t !== d ? `${t} ${d}` : t; };
   const show = () => { const x = line(cur).at(-1); bd.set(x ? x.fen : START, x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); };
+  const seen = k => { const x = line(cur.slice(0, k)).at(-1); return x ? [x.fen, { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }] : [START]; };
+  const page = pager(host, bd, { count: () => cur.length, ready: () => !busy || over, at: seen, live: () => { show(); bd.allow(over ? null : side); },
+    turn: k => k >= base.length && (k % 2 ? 'b' : 'w') === side ? side : null,
+    text: k => `<p class="trail">${esc(numbered(cur, k)) || 'Začetni položaj'}</p>${k ? `<p><b>${esc(sl(cur[k - 1]))}</b> ${esc(why(seen(k - 1)[0], cur[k - 1]))}</p>` : ''}<p class="sub">${k >= base.length && (k % 2 ? 'b' : 'w') === side ? 'Preizkusi drugo potezo: povem ti, ali je prava, in nadaljuješ od tu. S puščico desno se vrneš.' : 'S puščico desno se vrneš naprej.'}</p>` });
+  const idle = v => { busy = !v; page.paint(); };
+  /** Poteza iz starejšega položaja: isto le prelista, druga zavrže nadaljevanje. */
+  function rewind(k) { cur = cur.slice(0, k); log0 = log0.filter(x => x.n < k); mine = log0.length; first = log0.filter(x => x.ok).length; tried = level = 0; target = null; }
+  /** Ime variante, ki jo igra nasprotnik; ko je ni, ime doseženega položaja. */
+  function label() {
+    const n = target && cur.every((s, i) => s === target[i]) ? nameOf(target) : nameOf(cur), o = n || nameOf(cur); if (!o) return;
+    const own = variant(o); ui.title(own || slo(family(o))); ui.sub(`${own ? slo(family(o)) + ', ' : ''}igraš ${side === 'w' ? 'belega' : 'črnega'}`);
+  }
   const trail = () => `<p class="trail">${esc(numbered(cur))}</p>`;
 
   function pick() {
@@ -58,12 +70,12 @@ export function train(host, { f, base, side, title, again }) {
     const id = ++turn; if (over) return;
     if (bd.chess.isGameOver() || mine >= LENGTH) return finish(html);
     if (bd.chess.turn() !== side) {
-      bd.allow(null); busy = true; const [s] = await Promise.all([answer(), wait(550)]); if (over || id !== turn) return;
+      bd.allow(null); idle(false); const [s] = await Promise.all([answer(), wait(550)]); if (over || id !== turn) return;
       if (!s) return finish(html);
-      const p = fen(); bd.play(s); cur.push(s); html += `<p>Nasprotnik: <b>${esc(sl(s))}</b> ${esc(why(p, s))}</p>`;
+      const p = fen(); bd.play(s); cur.push(s); label(); html += `<p>Nasprotnik: <b>${esc(sl(s))}</b> ${esc(why(p, s))}</p>`;
       if (bd.chess.isGameOver()) return finish(html);
     }
-    tried = level = 0; ask(html); evalAt(fen()); bd.allow(side); busy = false;
+    tried = level = 0; if (!target || target.length <= cur.length || !cur.every((s, i) => s === target[i])) target = pick(); label(); ask(html); evalAt(fen()); bd.allow(side); idle(true);
   }
   function ask(html, cls = '') {
     ui.msg(`${trail()}${html}<p class="ask">Poišči dobro potezo.</p>`, cls);
@@ -84,7 +96,9 @@ export function train(host, { f, base, side, title, again }) {
   }
   function miss() { const k = cur.join(' '); if (!missed.includes(k)) { missed.push(k); if (missed.length > 20) missed.shift(); save(); } }
   async function move(m) {
-    if (over || busy) return; busy = true; bd.allow(null); const p = m.before, id = turn;
+    if (page.at === null ? over || busy : busy && !over) return;
+    if (page.at !== null) { const k = page.at; if (cur[k] === m.san) return page.go(k + 1); page.leave(); rewind(k); over = false; turn++; }
+    idle(false); bd.allow(null); const p = m.before, id = turn;
     let v = 'good', best = null, reply = null;
     if (!own(p, m.san) && !bd.chess.isCheckmate()) {
       const slow = setTimeout(() => { if (!over && id === turn) ui.msg(`${trail()}<p>Preverjam <b>${esc(sl(m.san))}</b> …</p>`); }, 350);
@@ -96,7 +110,7 @@ export function train(host, { f, base, side, title, again }) {
     }
     if (v === 'bad') {
       miss(); tried++;
-      await wait(500); if (over) return; show(); bd.allow(side); busy = false;
+      await wait(500); if (over) return; show(); bd.allow(side); idle(true);
       return ask(`<p><b>${esc(sl(m.san))}</b> tu ni dobro.${reply ? ` Nasprotnik odgovori <b>${esc(sl(reply))}</b>. ${esc(why(m.after, reply))}` : ''} Poskusi znova.</p>`, 'bad');
     }
     if (!tried) { first++; const i = missed.indexOf(cur.join(' ')); if (i >= 0) missed.splice(i, 1); }
@@ -120,11 +134,11 @@ export function train(host, { f, base, side, title, again }) {
       <h3>Kako naprej</h3><p>${esc(side === 'w' ? plan[2] : plan[3])}</p>${L?.side === side && L.plan.length ? `<details class="help"><summary><b>Več idej in pogoste napake</b></summary>${helpHtml(L)}</details>` : ''}`;
   }
   function finish(html) {
-    if (over) return; over = true; turn++; bd.allow(null); if (mine) log('line', first === mine); if (mine > 3) markDone(); save();
+    if (over) return; over = true; turn++; bd.allow(null); idle(true); label(); if (mine && !logged) { logged = true; log('line', first === mine); } if (mine > 3) markDone(); save();
     const all = mine && first === mine;
     ui.msg(`${trail()}${html}<p><b>${!mine ? 'Trening je končan.' : all ? 'Vse poteze si našel v prvem poskusu!' : `V prvem poskusu si našel ${first} od ${mine} potez.`}</b>${mine && !all ? ' Zgrešeni položaji se bodo v tem treningu vrnili.' : ''}</p>${mine ? '<div class="rec"></div>' + ideas() : ''}`, all ? 'good' : ''); recommend(host.querySelector('.rec'), bd, side);
     ui.acts([['Nova varianta', again, true], ['Prelistaj in nadaljuj', () => { location.hash = `#poteze/${side}/${cur.join('_')}`; }]]);
   }
   show(); next();
-  return () => { over = true; turn++; bd.destroy(); };
+  return () => { over = true; turn++; page.stop(); bd.destroy(); };
 }

@@ -55,3 +55,4 @@ summary{gap:8px}summary::before{content:'›';font-size:22px;line-height:1;trans
 .evalbar.black b{inset:2px 0 auto;color:#fff}.evalbar.flip{transform:rotate(180deg)}.evalbar.flip b{transform:rotate(180deg)}.evalbar.wait b{opacity:.35}
 .rec .row{background:none;padding-inline:0}
 summary h2{margin:0;color:var(--ink)}.all{margin-top:22px}
+[hidden]{display:none!important}

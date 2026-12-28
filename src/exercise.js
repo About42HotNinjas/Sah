@@ -24,6 +24,25 @@ export function frame(host, { title, sub }) {
     acts: list => { q('.acts').innerHTML = ''; for (const [t, fn, primary] of list) { const b = document.createElement('button'); b.textContent = t; if (primary) b.className = 'primary'; b.onclick = fn; q('.acts').append(b); } } };
 }
 
+/** Puščici pod desko listata že odigrane poteze; opis dobi začasno okno, vaja pa počaka. */
+export function pager(host, bd, { count, at, text, ready, live, turn = () => null }) {
+  const el = document.createElement('div'); el.className = 'steps';
+  el.innerHTML = '<button aria-label="Na začetek">«</button><button aria-label="Prejšnja poteza">‹</button><button aria-label="Naslednja poteza">›</button><button aria-label="Na trenutni položaj">»</button>';
+  const wrap = host.querySelector('.boardwrap'), box = document.createElement('div'); wrap.before(box); box.append(wrap, el);
+  const msg = host.querySelector('.msg'), acts = host.querySelector('.acts'), note = document.createElement('div'); note.className = 'msg'; note.hidden = true; msg.after(note);
+  let v = null; const [a, b, c, d] = el.children, pos = () => v ?? count();
+  const paint = () => { const on = ready(); a.disabled = b.disabled = !on || !pos(); c.disabled = d.disabled = !on || v === null; note.hidden = v === null; msg.hidden = acts.hidden = v !== null; };
+  const go = k => {
+    if (!ready()) return; k = Math.max(0, k);
+    if (k >= count()) { if (v !== null) { v = null; live(); } } else { v = k; const [fen, last] = at(k); bd.set(fen, last); bd.allow(turn(k)); note.innerHTML = text(k); }
+    paint();
+  };
+  a.onclick = () => go(0); b.onclick = () => go(pos() - 1); c.onclick = () => go(pos() + 1); d.onclick = () => go(count());
+  const keys = e => { if (e.target.matches?.('input,textarea')) return; if (e.key === 'ArrowLeft') go(pos() - 1); else if (e.key === 'ArrowRight' && v !== null) go(v + 1); };
+  addEventListener('keydown', keys); paint();
+  return { paint, go, get at() { return v; }, leave() { v = null; paint(); }, stop() { removeEventListener('keydown', keys); } };
+}
+
 /** Uganka Lichess: prva poteza je nasprotnikova. done({ok, hint}) po kliku Naprej. */
 export function puzzle(host, p, done, label = 'Uganka') {
   const [, fen, mv, rating, themes, op] = p, moves = mv.split(' ');
@@ -103,7 +122,7 @@ export async function recommend(box, bd, side) {
     return `<li><button class="row" data-u="${t.pv[0]}"><b>${esc(sl(s))}</b> <i>${evalNum(t.cp * sign)}</i><span>${esc(lessonMoves(fen)[s]?.t || describe(fen, s))}${re ? ` ${mine ? 'Nato nasprotnik' : 'Ti odgovoriš'} ${esc(sl(re))}.` : ''}</span></button></li>`;
   });
   box.innerHTML = `<h3>${mine ? 'Priporočene naslednje poteze' : 'Na potezi je nasprotnik. Pričakuj'}</h3><ul class="best">${rows.join('')}</ul>`;
-  box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { bd.arrow(b.dataset.u); toBoard(); }); bd.arrow(r.pv[0]);
+  box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { bd.arrow(b.dataset.u); toBoard(); }); if (bd.chess.fen() === fen) bd.arrow(r.pv[0]);
 }
 const toBoard = () => document.querySelector('.boardwrap')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 /** Linija otvoritve. mode: 'read' (razloži), 'guide' (vodi me), 'test' (preveri me). */
@@ -128,15 +147,20 @@ export function opening(host, L, mode, done) {
     };
     go(0); return () => bd.destroy();
   }
+  let busy = true;
+  const page = pager(host, bd, { count: () => i, ready: () => !busy, at: k => [at(k), last(k)],
+    text: k => `<p class="trail">${esc(numbered(sans, k)) || 'Začetni položaj'}</p>${k ? `<p><b>${esc(sl(sans[k - 1]))}</b> ${esc(note(k - 1))}</p>` : ''}<p class="sub">S puščico desno se vrneš v vajo.</p>`,
+    live: () => { bd.set(at(i), last(i)); bd.allow(over ? null : L.side); } });
+  const idle = v => { busy = !v; page.paint(); };
   const say = (t, c) => f.msg((mode === 'guide' || c ? trail() : '') + t, c);
   async function next(html = '') {
     if (over) return; if (i >= N) return finish();
     if (L.steps[i].color !== L.side) {
-      bd.allow(null); await wait(480); if (over) return;
+      idle(false); bd.allow(null); await wait(480); if (over) return;
       bd.play(sans[i]); const k = i++; if (i >= N) return finish(mode === 'guide' ? `<p><b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>` : '');
       if (mode === 'guide') html += `<p>Nasprotnik: <b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>`;
     }
-    miss = 0; let level = 0; const ask = html + '<p class="ask">Tvoja poteza.</p>'; say(ask); bd.allow(L.side);
+    miss = 0; let level = 0; const ask = html + '<p class="ask">Tvoja poteza.</p>'; say(ask); bd.allow(L.side); idle(true);
     const help = () => { // ideja, nato figura, nato poteza
       level++; hint = true; const own = note(i), auto = describe(L.steps[i].before, L.steps[i].san), idea = own.length < 30 && own !== auto ? `${own} ${auto}` : own;
       if (level > 2) { if (level === 3) errs++; bd.arrow(L.steps[i].uci); }
@@ -150,14 +174,14 @@ export function opening(host, L, mode, done) {
   async function tried(m) {
     if (over) return;
     if (m.san === sans[i]) { const k = i++; return next(mode === 'guide' ? `<p>Ti: <b>${esc(sl(sans[k]))}</b> ${esc(note(k))}</p>` : ''); }
-    errs++; miss++; bd.allow(null);
+    errs++; miss++; bd.allow(null); idle(false);
     say(`<p><b>${esc(sl(m.san))}</b> ni poteza te linije.${mode === 'guide' || miss > 1 ? ` Namig: ${esc(note(i))}` : ''}</p>`, 'bad');
-    await wait(700); if (over) return; bd.set(at(i), last(i)); bd.allow(L.side); if (miss > 1) bd.arrow(L.steps[i].uci);
+    await wait(700); if (over) return; bd.set(at(i), last(i)); bd.allow(L.side); idle(true); if (miss > 1) bd.arrow(L.steps[i].uci);
   }
   function finish(extra = '') {
-    over = true; bd.allow(null);
+    over = true; bd.allow(null); idle(true);
     f.msg(`${trail()}${extra}<p><b>${errs ? `Konec linije. Napačnih poskusov: ${errs}.` : 'Celo linijo si odigral brez napake!'}</b></p><div class="rec"></div>`, errs ? '' : 'good'); recommend(host.querySelector('.rec'), bd, L.side);
     f.acts([['Naprej', () => done({ ok: errs === 0 || (mode === 'guide' && errs < 3), hint: hint || errs > 0 }), true]]);
   }
-  next(); return () => { over = true; bd.destroy(); };
+  next(); return () => { over = true; page.stop(); bd.destroy(); };
 }
