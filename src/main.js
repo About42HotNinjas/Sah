@@ -1,7 +1,7 @@
 import { S, load, save, flush, restore, grade, due, log, ratePuzzle, streak } from './store.js';
 import { loadData, lib, lessons, pById, family, variant, slo, nameOf, replies, getLine, folder, folderName, lessonMoves } from './data.js';
 import { Chess } from 'chess.js';
-import { puzzle, mistake, opening, helpHtml } from './exercise.js';
+import { puzzle, mistake, opening, helpHtml, free } from './exercise.js';
 import { today, PARTS, pickPuzzles, lessonOrder, weakThemes } from './session.js';
 import { fetchGames, fromPgn, monthUrl, parse, findErrors, TYPES } from './games.js';
 import { analyse } from './engine.js';
@@ -11,7 +11,8 @@ import { makeBoard } from './board.js';
 import { $, esc, sl, dayKey, addDays, plural, numbered, evalText, evalNum, line, chance } from './util.js';
 
 const view = $('#view'); let stop = null, job = null;
-const swap = html => { stop?.(); stop = null; view.innerHTML = html; window.scrollTo(0, 0); };
+let closeFree = null;
+const swap = html => { closeFree?.(); stop?.(); stop = null; view.innerHTML = html; window.scrollTo(0, 0); };
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const n1 = x => String(Math.round(x));
 
@@ -263,11 +264,15 @@ function viewTrain(arg) {
   view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { trainSide[f] = b.dataset.side; viewTrain(arg); });
   stop = train($('#tr'), { f, base, side, title: o ? variant(o) || slo(family(o)) : folderName(f), again: () => viewTrain(arg) });
 }
-function viewMoves(arg) {
-  const [side, m = ''] = arg.split('/'), sans = m.split('_').filter(Boolean); try { line(sans); } catch { return viewOpenings(); }
-  swap(`<button class="link back" id="bk">Nazaj</button><h1>Tvoja partija</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`); $('#bk').onclick = () => history.back();
-  stop = explorer($('.boardwrap'), $('#exp'), [], side === 'b' ? 'b' : 'w', { ahead: sans });
-}
+/** Po koncu vaje: raziskovanje čez vajo, ki ob zaprtju ostane taka, kot je bila. */
+free.open = (sans, side) => {
+  closeFree?.(); const under = [...view.children], hid = under.filter(x => !x.hidden), y = scrollY, box = document.createElement('div');
+  box.innerHTML = '<button class="link back">Nazaj na konec vaje</button><h1>Raziskuj sam</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel"></div></section>';
+  hid.forEach(x => x.hidden = true); view.append(box); scrollTo(0, 0);
+  const end = explorer(box.querySelector('.boardwrap'), box.querySelector('.panel'), sans, side);
+  closeFree = () => { closeFree = null; end(); box.remove(); hid.forEach(x => x.hidden = false); scrollTo(0, y); };
+  box.querySelector('.back').onclick = () => closeFree();
+};
 /** Predogled vodene linije: puščici samo listata poteze, nič se ne beleži. */
 function viewPreview(id) {
   const G = getLine(id); if (!G) return viewOpenings();
@@ -384,8 +389,8 @@ function route() {
 function show() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'danes', [a, ...r] = h.split('/'), arg = r.join('/');
   if (a === 'vadba') { if (!view.querySelector('.ex')) { runSession(); } nav('danes'); return; }
-  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', poteze: 'otvoritve', g: 'partije' }[a] || a);
-  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), treniraj: () => viewTrain(arg), poteze: () => viewMoves(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
+  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', g: 'partije' }[a] || a);
+  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), treniraj: () => viewTrain(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
 }
 function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}>${t}</a>`).join(''); }
 

@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { S, save, log } from './store.js';
 import { lib, lessons, family, folder, variant, slo, nameOf, replies, lessonMoves } from './data.js';
-import { frame, sheet, helpHtml, recommend, pager } from './exercise.js';
+import { frame, sheet, helpHtml, recommend, pager, free, FREE } from './exercise.js';
 import { makeBoard } from './board.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
@@ -36,7 +36,7 @@ export function train(host, { f, base, side, title, again }) {
   const why = (p, s) => { const t = lessonMoves(p)[s]?.t, d = describe(p, s); return !t ? d : t.length < 30 && t !== d ? `${t} ${d}` : t; };
   const show = () => { const x = line(cur).at(-1); bd.set(x ? x.fen : START, x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); };
   const seen = k => { const x = line(cur.slice(0, k)).at(-1); return x ? [x.fen, { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }] : [START]; };
-  const page = pager(host, bd, { count: () => cur.length, ready: () => !busy || over, at: seen, live: () => { show(); bd.allow(over ? null : side); },
+  const page = pager(host, bd, { count: () => cur.length, ready: () => !busy || over, at: seen, live: () => { show(); bd.allow(over ? 'both' : side); },
     turn: k => k >= base.length && (k % 2 ? 'b' : 'w') === side ? side : null,
     text: k => `<p class="trail">${esc(numbered(cur, k)) || 'Začetni položaj'}</p>${k ? `<p><b>${esc(sl(cur[k - 1]))}</b> ${esc(why(seen(k - 1)[0], cur[k - 1]))}</p>` : ''}<p class="sub">${k >= base.length && (k % 2 ? 'b' : 'w') === side ? 'Preizkusi drugo potezo: povem ti, ali je prava, in nadaljuješ od tu. S puščico desno se vrneš.' : 'S puščico desno se vrneš naprej.'}</p>` });
   const idle = v => { busy = !v; page.paint(); };
@@ -96,6 +96,7 @@ export function train(host, { f, base, side, title, again }) {
   }
   function miss() { const k = cur.join(' '); if (!missed.includes(k)) { missed.push(k); if (missed.length > 20) missed.shift(); save(); } }
   async function move(m) {
+    if (over && page.at === null) { show(); bd.allow('both'); return free.open([...cur, m.san], side); }
     if (page.at === null ? over || busy : busy && !over) return;
     if (page.at !== null) { const k = page.at; if (cur[k] === m.san) return page.go(k + 1); page.leave(); rewind(k); over = false; turn++; }
     idle(false); bd.allow(null); const p = m.before, id = turn;
@@ -134,10 +135,10 @@ export function train(host, { f, base, side, title, again }) {
       <h3>Kako naprej</h3><p>${esc(side === 'w' ? plan[2] : plan[3])}</p>${L?.side === side && L.plan.length ? `<details class="help"><summary><b>Več idej in pogoste napake</b></summary>${helpHtml(L)}</details>` : ''}`;
   }
   function finish(html) {
-    if (over) return; over = true; turn++; bd.allow(null); idle(true); label(); if (mine && !logged) { logged = true; log('line', first === mine); } if (mine > 3) markDone(); save();
+    if (over) return; over = true; turn++; bd.allow('both'); idle(true); label(); if (mine && !logged) { logged = true; log('line', first === mine); } if (mine > 3) markDone(); save();
     const all = mine && first === mine;
-    ui.msg(`${trail()}${html}<p><b>${!mine ? 'Trening je končan.' : all ? 'Vse poteze si našel v prvem poskusu!' : `V prvem poskusu si našel ${first} od ${mine} potez.`}</b>${mine && !all ? ' Zgrešeni položaji se bodo v tem treningu vrnili.' : ''}</p>${mine ? '<div class="rec"></div>' + ideas() : ''}`, all ? 'good' : ''); recommend(host.querySelector('.rec'), bd, side);
-    ui.acts([['Nova varianta', again, true], ['Prelistaj in nadaljuj', () => { location.hash = `#poteze/${side}/${cur.join('_')}`; }]]);
+    ui.msg(`${trail()}${html}<p><b>${!mine ? 'Trening je končan.' : all ? 'Vse poteze si našel v prvem poskusu!' : `V prvem poskusu si našel ${first} od ${mine} potez.`}</b>${mine && !all ? ' Zgrešeni položaji se bodo v tem treningu vrnili.' : ''}</p>${FREE}${mine ? '<div class="rec"></div>' + ideas() : ''}`, all ? 'good' : ''); recommend(host.querySelector('.rec'), bd, side);
+    ui.acts([['Nova varianta', again, true], ['Raziskuj sam', () => free.open(cur, side)]]);
   }
   show(); next();
   return () => { over = true; turn++; page.stop(); bd.destroy(); };

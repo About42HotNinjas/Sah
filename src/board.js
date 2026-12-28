@@ -43,7 +43,7 @@ export function makeBoard(host, { fen, side = 'w', onMove, bar = false }) {
       const m = /^[a-h][1-8][a-h][1-8]/.test(uciOrSan) ? chess.move({ from: uciOrSan.slice(0, 2), to: uciOrSan.slice(2, 4), promotion: uciOrSan[4] }) : chess.move(uciOrSan);
       cg.setAutoShapes([]); sync(m); return m;
     },
-    arrow(uci, brush = 'green') { cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []); },
+    arrow(uci, brush = 'green') { if (!el.offsetWidth) return; cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []); },
     mark(sq) { cg.setAutoShapes([{ orig: sq, brush: 'blue' }]); },
     flip(s) { cg.set({ orientation: col(s) }); meter?.side(s); }, destroy() { meter?.stop(); cg.destroy(); },
   };
