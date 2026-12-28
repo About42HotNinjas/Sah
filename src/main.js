@@ -158,7 +158,7 @@ function viewLesson(id) {
   swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(L.title)}</h1><p class="lead">${esc(L.intro)}</p>
     ${L.gambit ? '<p class="note">Gambit: nekatere poteze so po oceni računalnika slabše, a praktično nevarne.</p>' : ''}
     <ul class="lines">${L.lines.map((l, i) => { const c = S.cards[`l/${id}/${i}`]?.card; return `<li><h2>${esc(l.title)}</h2><p class="trail">${esc(numbered(l.moves.map(m => m[0])))}</p><p class="sub">${c ? `Naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}` : 'Še ni predelano'}</p><div data-l="${i}">${modes()}</div></li>`; }).join('')}</ul>
-    <h2>Viri</h2><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}`);
+    <h2>Preberi in poglej več</h2><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}`);
   view.querySelectorAll('[data-l]').forEach(d => d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(`${id}/${d.dataset.l}`, b.dataset.m, undefined, () => viewLesson(id)))); wireFlag();
 }
 

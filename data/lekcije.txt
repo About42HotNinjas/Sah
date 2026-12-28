@@ -65,6 +65,7 @@ Ng4 {Grožnja: ...Sxh2 ali ...Lxh2.}
 Qd3 {Dama pokrije h7 in g3 ter pripravi e4. Imaš kmeta več, črni pa razvoj, zato ostani previden.}
 # caro | Proti Caro-Kannu: menjalna varianta | w | Caro-Kann Defense: Exchange Variation
 > Najpreprostejši načrt proti 1... c6. Zamenjaš na d5, lovca postaviš na d3 in si pripraviš napad na kraljevem krilu. Ideje si zapomniš v desetih minutah.
+@ https://lichess.org/video/S5OjT1K_s58 | Video: Two Knights Variation of the Caro-Kann (druga možnost za belega)
 @ https://chess.com/openings/caro-kann-defense | Chess.com: Caro-Kann Defense
 @ https://en.chessbase.com/post/nigel-davies-learn-to-play-the-caro-kann | ChessBase: menjalna varianta
 == Glavni načrt z Lf4 in Db3
@@ -209,6 +210,7 @@ Bb2 {Obrani d4. Lovec se zdi pasiven, a opravlja glavno nalogo.}
 # petrov | Petrov: pravilna pot s 3... d6 | b | Petrov's Defense
 > Ta lekcija ti da zdravo različico, v kateri nimaš kmeta manj. Zapomni si dvoje: po 3. Sxe5 igraj najprej ...d6, po 3. Lc4 pa vzemi na e4.
 @ https://en.wikipedia.org/wiki/Petrov%27s_Defence | Wikipedia: Petrov's Defence
+@ https://lichess.org/video/L8X6f8rBiVA | Video: Petrov Defense, Ideas, Principles and Common Variations
 @ https://lichess.org/video/DyDVQPwk6fY | Video: Chess Openings: Petrov's Defence (thechesswebsite)
 @ https://www.houseofstaunton.com/blogs/chess-openings/the-petrov-defense | House of Staunton: Petrov Defense
 == Glavna linija: 3. Sxe5 d6
@@ -263,6 +265,7 @@ Bd6 {Lovec meri na h2.}
 # stafford | Staffordov gambit: pasti in resnica | b | Petrov's Defense: Stafford Gambit
 > Poznaj obe plati tega gambita. V hitrih partijah prinese lepe pasti. Če beli pozna 5. d3 in 6. Le2 s c3, imaš kmeta manj brez pravega nadomestila. Za rapid priporočam 3... d6.
 @ https://en.wikipedia.org/wiki/Stafford_Gambit | Wikipedia: Stafford Gambit
+@ https://lichess.org/video/oNpREPX09ho | Video: Stafford Gambit, The Refutation
 @ https://www.chess.com/blog/ThummimS/stafford-gambit-traps-a-complete-guide | Chess.com blog: Stafford Gambit guide
 ! gambit
 == Past po 5. d3 in 6. Lg5
@@ -318,6 +321,7 @@ d4 {Beli zapre diagonalo. Objektivno stoji precej bolje, zato to linijo pusti za
 # soller | Sollerjev gambit (1. d4 e5 2. dxe5 f6) | b | Englund Gambit
 > Daš kmeta za odprto linijo f in hiter razvoj. Boljši vrstni red je najprej 2... Sc6 in šele nato ...f6, ker po takojšnjem 2... f6 beli s 3. e4 dobi veliko prednost.
 @ https://en.wikipedia.org/wiki/Englund_Gambit | Wikipedia: Englund Gambit
+@ https://lichess.org/video/rAgux17jnZU | Video: The Englund Gambit, Mainline and Traps
 ! gambit
 == Boljši vrstni red: 2... Sc6 in 3... f6
 d4 {Beli odpre z daminim kmetom.}
