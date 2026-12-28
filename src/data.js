@@ -1,0 +1,30 @@
+import { key, line } from './util.js';
+export let puzzles = [], lib = { o: [], f: {} }, tree = {}, lessons = [];
+export const byPos = new Map(), pById = new Map(), bySan = new Map();
+const get = async f => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f); return r.json(); };
+export async function loadData() {
+  [puzzles, lib, tree, lessons] = await Promise.all(['puzzles.json', 'lib.json', 'tree.json', 'lessons.json'].map(get));
+  puzzles.forEach(p => pById.set(p[0], p));
+  lib.o.forEach((o, i) => { o.i = i; bySan.set(o[2], o); });
+}
+export const family = o => o[1].split(':')[0];
+export const variant = o => o[1].split(':').slice(1).join(':').trim();
+export const slo = f => lib.f[f]?.[0] || f;
+/** Najgloblja poimenovana otvoritev za zaporedje potez. */
+export function nameOf(sans) {
+  for (let n = Math.min(sans.length, 36); n > 0; n--) { const o = bySan.get(sans.slice(0, n).join(' ')); if (o) return o; }
+  return null;
+}
+/** Seznam [poteza, % partij, % točk belega] ali prazen. */
+export function replies(fen) { const t = tree[key(fen)]; return t ? { n: t.at(-1), moves: t.slice(0, -1) } : { n: 0, moves: [] }; }
+export const lessonLine = id => { const [l, i] = id.split('/'), L = lessons.find(x => x.id === l); return L && L.lines[i] ? { L, line: L.lines[i], i: +i } : null; };
+/** Enoten opis linije za vadbo: 'bird/0' iz lekcij ali 'o/123' iz knjižnice. */
+export function getLine(id, side) {
+  if (id.startsWith('o/')) {
+    const o = lib.o[+id.slice(2)]; if (!o) return null;
+    const sans = o[2].split(' ');
+    return { id, title: o[1], side: side || (sans.length % 2 ? 'w' : 'b'), steps: line(sans), notes: null, src: [] };
+  }
+  const x = lessonLine(id); if (!x) return null;
+  return { id, title: `${x.L.title}: ${x.line.title}`, side: x.L.side, steps: line(x.line.moves.map(m => m[0])), notes: x.line.moves.map(m => m[1]), src: x.L.src };
+}

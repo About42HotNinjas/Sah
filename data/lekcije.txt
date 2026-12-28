@@ -1,0 +1,391 @@
+# bird | Birdova otvoritev | w | Bird Opening
+> S 1. f4 takoj prevzameš nadzor nad e5 in si pripraviš napad na kraljevem krilu. Cena je rahlo odprt kralj, zato najprej rokiraj in šele nato napadaj.
+@ https://en.wikipedia.org/wiki/Bird%27s_Opening | Wikipedia: Bird's Opening
+@ https://lichess.org/study/Se4v5P7u | Lichess: Bird's Opening, celoten vodič
+== Klasična postavitev proti 1... d5
+f4 {Kmet na f4 nadzoruje e5. Črnemu bo težko igrati ...e5.}
+d5 {Najpogostejši odgovor: črni vzame prostor v sredini.}
+Nf3 {Skakač še enkrat pokrije e5 in pripravi rokado. Ne odlašaj z njim, ker je diagonala e1–h4 oslabljena.}
+Nf6 {Črni razvija in gleda na e4.}
+e3 {Podpre f4 in odpre pot lovcu. To je nizozemska obramba z obrnjenimi barvami in s potezo več.}
+g6 {Črni bo lovca postavil na g7, kjer nasprotuje tvojemu nadzoru e5.}
+Be2 {Skromno, a hitro: naslednja poteza je rokada.}
+Bg7 {Lovec meri čez e5 proti b2.}
+O-O {Kralj je na varnem, trdnjava pa stoji za kmetom f.}
+O-O {Tudi črni je razvit. Zdaj se začne boj za e4 in e5.}
+d3 {Pripravi osrednji načrt: potisk e3–e4.}
+c5 {Črni vzame prostor na daminem krilu.}
+Qe1 {Tipičen manever. Dama gre lahko na h4 ali g3, hkrati pa podpira e4.}
+Nc6 {Črni razvije zadnjega lahkega skakača.}
+a4 {Ustavi ...b5 in skakaču pripravi polje a3 ali c4. Šele nato pride e4.}
+== Proti ...Lg4: zamenjaj in zavzemi e5
+f4 {Isti začetek.}
+d5 {Črni vzame prostor.}
+Nf3 {Pokrije e5.}
+Bg4 {Črni hoče zamenjati skakača, ki varuje e5.}
+e3 {Mirno. Vezava ni nevarna, ker lovec z e2 takoj pomaga.}
+Nd7 {Črni pripravi ...e5.}
+Be2 {Vezave ni več in rokada je pripravljena.}
+Bxf3 {Črni zamenja lovca za skakača.}
+Bxf3 {Dobil si lovski par. Lovec na f3 pritiska na d5.}
+Ngf6 {Črni brani d5 in razvija.}
+O-O {Najprej varnost, nato c4 ali d4 v sredini.}
+# from | Bird: Fromov gambit (1. f4 e5) | w | Bird Opening: From's Gambit
+> To je najnevarnejši odgovor na 1. f4. Črni da kmeta za hiter napad na oslabljenega kralja. Kmeta vzemi, a se ne obotavljaj: najprej Sf3, nato d4. Poteza 2. b3 kmeta f4 pusti brez obrambe.
+@ https://en.wikipedia.org/wiki/Bird%27s_Opening | Wikipedia: From's Gambit
+== Glavna linija: 4... g5
+f4 {Birdova otvoritev.}
+e5 {Fromov gambit. Črni napade f4 in ponudi kmeta.}
+fxe5 {Sprejmi. Samo tako dobiš prednost.}
+d6 {Črni odpira diagonalo lovcu proti h2.}
+exd6 {Drugi kmet. Črni zdaj grozi z napadom po diagonali b8–h2.}
+Bxd6 {Pozor: črni že grozi ...Dh4+ z matom na g3.}
+Nf3 {Nujno! Skakač brani h4 in s tem prepreči šah. Po 4. Sc3 bi ...Dh4+ dobil partijo.}
+g5 {Črni hoče s ...g4 pregnati ravno tega skakača.}
+d4 {Pripravi skakaču polje e5.}
+g4 {Skakač je napaden.}
+Ne5 {Skok naprej. Skakač stoji močno in zapira diagonalo lovcu na d6.}
+Bxe5 {Črni vzame, da spet odpre igro.}
+dxe5 {Imaš kmeta več in lovski par.}
+Qxd1+ {Črni zamenja dami, da vrne kmeta.}
+Kxd1 {Kralj brez dam ni v nevarnosti.}
+Nc6 {Napade e5.}
+Bf4 {Brani e5 in razvije lovca. Stojiš bolje.}
+== Mirnejše: 4... Sf6
+f4 {Birdova otvoritev.}
+e5 {Gambit.}
+fxe5 {Sprejmi.}
+d6 {Odpre diagonalo.}
+exd6 {Vzemi.}
+Bxd6 {Grozi ...Dh4+.}
+Nf3 {Prepreči šah na h4.}
+Nf6 {Črni pripravlja ...Sg4 z udarcem na h2.}
+d4 {Vzame sredino in lovcu na c1 odpre pot do g5.}
+Ng4 {Grožnja: ...Sxh2 ali ...Lxh2.}
+Qd3 {Dama pokrije h7 in g3 ter pripravi e4. Imaš kmeta več, črni pa razvoj, zato ostani previden.}
+# caro | Proti Caro-Kannu: menjalna varianta | w | Caro-Kann Defense: Exchange Variation
+> Najpreprostejši načrt proti 1... c6. Zamenjaš na d5, lovca postaviš na d3 in si pripraviš napad na kraljevem krilu. Ideje si zapomniš v desetih minutah.
+@ https://chess.com/openings/caro-kann-defense | Chess.com: Caro-Kann Defense
+@ https://en.chessbase.com/post/nigel-davies-learn-to-play-the-caro-kann | ChessBase: menjalna varianta
+== Glavni načrt z Lf4 in Db3
+e4 {Zavzameš sredino.}
+c6 {Caro-Kann: črni bo z ...d5 napadel e4, podprt s kmetom.}
+d4 {Vzemi celo sredino. Načrt je preprostejši kot po 2. Sf3.}
+d5 {Napad na e4.}
+exd5 {Rešiš napetost. Struktura bo jasna in načrt preprost.}
+cxd5 {Črni ima polodprto linijo c, ti polodprto linijo e.}
+Bd3 {Ključna poteza: vzame polje f5, kamor hoče črni lovec.}
+Nc6 {Napade d4.}
+c3 {Zavaruje d4 in zapre diagonalo proti kralju.}
+Nf6 {Razvoj.}
+Bf4 {Lovec na najboljši diagonali. Nadzoruje e5.}
+Bg4 {Črni najde pot za lovca, vendar pusti b7 brez obrambe.}
+Qb3 {Dvojni namen: umik iz napada in udarec na b7.}
+Qd7 {Črni brani b7.}
+Nd2 {Skakač gre proti f3 in od tam na e5.}
+e6 {Črni pripravi razvoj lovca f8.}
+Ngf3 {Oba skakača gledata na e5. To bo tvoja opora za napad.}
+== Če črni igra ...g6
+e4 {Sredina.}
+c6 {Caro-Kann.}
+d4 {Cela sredina.}
+d5 {Napad na e4.}
+exd5 {Menjava.}
+cxd5 {Simetrična struktura.}
+Bd3 {Vzame f5.}
+Nc6 {Napad na d4.}
+c3 {Obramba d4.}
+Nf6 {Razvoj.}
+Bf4 {Nadzor nad e5.}
+g6 {Črni hoče z ...Lf5 zamenjati tvojega dobrega lovca.}
+Nf3 {Najprej razvoj in pogled na e5.}
+Bg7 {Lovec na dolgi diagonali.}
+O-O {Kralj na varno. Nadaljuješ s Te1 in Se5.}
+# italian | Italijanska partija | w | Italian Game
+> Lovec na c4 meri na f7, kjer črnega kmeta brani samo kralj. Hitro rokiraš, s c3 pripraviš d4 in odpreš igro, ko si razvit.
+@ https://en.wikibooks.org/wiki/Chess_Opening_Theory | Wikibooks: Chess Opening Theory
+== Mirna igra: 3... Lc5
+e4 {Sredina, odprta pot za lovca in damo.}
+e5 {Črni si vzame enak delež.}
+Nf3 {Razvoj z napadom na e5.}
+Nc6 {Obramba in razvoj.}
+Bc4 {Lovec meri na f7, najšibkejšo točko ob kralju.}
+Bc5 {Črni naredi isto in gleda na f2.}
+c3 {Pripravi d4 s podporo kmeta.}
+Nf6 {Takojšen napad na e4.}
+d3 {Umirjeno: obrani e4 in obdrži napetost. Na d4 greš kasneje.}
+d6 {Črni utrdi e5.}
+O-O {Kralj na varno, preden se igra odpre.}
+O-O {Oba sta pripravljena.}
+Re1 {Trdnjava podpre e4 in čaka na d4.}
+a6 {Črni pripravi umik lovca na a7.}
+Bb3 {Lovca umakneš, preden ga napade ...Sa5 ali ...b5. Ostane na isti diagonali.}
+Ba7 {Tudi črni reši lovca.}
+h3 {Prepreči nadležno vezavo ...Lg4. Nato pride Sbd2–f1–g3.}
+== Dva skakača: 3... Sf6 in napad na f7
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nc6 {Obramba.}
+Bc4 {Pogled na f7.}
+Nf6 {Črni napade e4, a za hip pusti f7 šibek.}
+Ng5 {Dva napadalca na f7! Črni ima eno samo dobro obrambo.}
+d5 {Zapre diagonalo lovcu. Edina prava poteza poleg divje 4... Lc5.}
+exd5 {Vzemi.}
+Na5 {Pravilno. Po 5... Sxd5 bi z 6. d4 ali 6. Sxf7 dobil močan napad.}
+Bb5+ {Šah pridobi čas.}
+c6 {Črni da kmeta za razvoj.}
+dxc6 {Kmet več.}
+bxc6 {Odpre linijo b.}
+Bd3 {Sodoben umik. Lovec pokrije e4, kamor lahko pride skakač.}
+Nd5 {Črni napade g5 z damo in cilja na f4.}
+Nf3 {Skakač nazaj na dobro polje. Imaš kmeta, črni ima razvoj.}
+== Past: 3... Sd4
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nc6 {Obramba.}
+Bc4 {Pogled na f7.}
+Nd4 {Past! Kmet na e5 je videti zastonj. Po 4. Sxe5 pride ...Dg5 z dvojnim napadom na e5 in g2.}
+Nxd4 {Preprosto zamenjaj.}
+exd4 {Črni ima dvojnega kmeta in nič razvitega.}
+O-O {Razviješ se hitreje. To je vsa skrivnost.}
+# alapin | Proti sicilijanki: Alapin (2. c3) | w | Sicilian Defense: Alapin Variation
+> Namesto učenja desetin sicilijanskih variant pripraviš d4 s c3. Dobiš sredino in jasno igro, črni pa ne pride do svoje priljubljene teorije.
+@ https://en.wikipedia.org/wiki/Sicilian_Defence | Wikipedia: Sicilian Defence
+== 2... Sf6
+e4 {Sredina.}
+c5 {Sicilijanka: črni napade d4 s strani.}
+c3 {Namen: naslednjo potezo d4 in ob menjavi vzeti s kmetom.}
+Nf6 {Najboljši čas za napad na e4, ker skakač ne more na c3.}
+e5 {Prostor in pregon skakača.}
+Nd5 {Skakač stoji dobro, a ga lahko kasneje napadeš s c4.}
+d4 {Zgradiš sredino.}
+cxd4 {Menjava.}
+Nf3 {Ni se treba muditi z odvzemom. Najprej razvoj.}
+Nc6 {Črni pritiska na e5 in d4.}
+cxd4 {Zdaj imaš močno sredino d4 in e5.}
+d6 {Črni jo takoj napade.}
+Bc4 {Razvoj z napadom na skakača d5.}
+Nb6 {Skakač se umakne in napade lovca.}
+Bb5 {Vezava skakača c6 pritiska na črno obrambo.}
+== 2... d5
+e4 {Sredina.}
+c5 {Sicilijanka.}
+c3 {Priprava d4.}
+d5 {Napad na e4.}
+exd5 {Menjava.}
+Qxd5 {Dama je zgodaj zunaj, vendar je ne moreš napasti s Sc3, ker tam stoji kmet.}
+d4 {Sredina.}
+Nf6 {Razvoj.}
+Nf3 {Razvoj.}
+Bg4 {Vezava.}
+Be2 {Mirno odpravi vezavo.}
+e6 {Črni odpre lovca.}
+h3 {Vprašaš lovca, kam gre.}
+Bh5 {Ohrani vezavo.}
+O-O {Varen kralj. Nato Le3 in pritisk na c5.}
+# french | Proti francoski: napredna varianta | w | French Defense: Advance Variation
+> S 3. e5 vzameš prostor in zapreš črnega lovca na c8. Tvoja naloga je ena: obdrži d4. Če kmet na d4 stoji, stojiš dobro.
+@ https://en.wikipedia.org/wiki/French_Defence | Wikipedia: French Defence
+== Glavna linija z ...Db6
+e4 {Sredina.}
+e6 {Francoska obramba.}
+d4 {Cela sredina.}
+d5 {Napad na e4.}
+e5 {Prostor. Črni lovec na c8 je zaprt za kmetom e6.}
+c5 {Črni udari temelj tvoje verige, kmeta d4.}
+c3 {Podpre d4.}
+Nc6 {Drugi napadalec na d4.}
+Nf3 {Drugi branilec.}
+Qb6 {Tretji napadalec in pogled na b2.}
+a3 {Grozi b4, s čimer bi vzel prostor in sprostil pritisk.}
+Nh6 {Skakač gre na f5, spet proti d4.}
+b4 {Prostor na daminem krilu.}
+cxd4 {Črni razreši napetost.}
+cxd4 {Veriga stoji.}
+Nf5 {Napad na d4.}
+Bb2 {Obrani d4. Lovec se zdi pasiven, a opravlja glavno nalogo.}
+# petrov | Petrov: pravilna pot s 3... d6 | b | Petrov's Defense
+> Ta lekcija ti da zdravo različico, v kateri nimaš kmeta manj. Zapomni si dvoje: po 3. Sxe5 igraj najprej ...d6, po 3. Lc4 pa vzemi na e4.
+@ https://en.wikipedia.org/wiki/Petrov%27s_Defence | Wikipedia: Petrov's Defence
+@ https://lichess.org/video/DyDVQPwk6fY | Video: Chess Openings: Petrov's Defence (thechesswebsite)
+@ https://www.houseofstaunton.com/blogs/chess-openings/the-petrov-defense | House of Staunton: Petrov Defense
+== Glavna linija: 3. Sxe5 d6
+e4 {Beli vzame sredino.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Petrov: namesto obrambe takoj napadeš e4.}
+Nxe5 {Beli vzame.}
+d6 {Najprej preženi skakača! Če takoj vzameš na e4, pride De2 in imaš težave na liniji e.}
+Nf3 {Skakač se umakne.}
+Nxe4 {Zdaj vzameš. Material je izenačen.}
+d4 {Beli gradi sredino.}
+d5 {Podpreš skakača na e4. To je tvoja opora.}
+Bd3 {Beli napade skakača.}
+Nc6 {Razvoj in pritisk na d4.}
+O-O {Beli rokira.}
+Be7 {Pripraviš rokado in zapreš linijo e pred kraljem.}
+c4 {Beli hoče odstraniti oporo skakača.}
+Nb4 {Napadeš lovca d3, ki pritiska na e4.}
+Be2 {Lovec se umakne.}
+O-O {Kralj je na varnem. Stojiš enakovredno.}
+== 3. Lc4: vzemi na e4!
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Napad na e4.}
+Bc4 {Beli ponudi kmeta za hiter razvoj.}
+Nxe4 {Vzemi! Poteze ...Lc5 ali ...h6 to priložnost izpustijo.}
+Nc3 {Beli hoče menjavo in razvoj.}
+Nc6 {Najpreprosteje. Ne drži se kmeta za vsako ceno.}
+Nxe4 {Beli vrne kmeta.}
+d5 {Vilice! Napadeš lovca in skakača hkrati in dobiš figuro nazaj.}
+Bd3 {Lovec se umakne in brani skakača.}
+dxe4 {Vrneš si figuro.}
+Bxe4 {Beli vzame kmeta.}
+Bd6 {Zdrav razvoj, obranjen e5 in popolna enakost.}
+== 3. d4
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Napad na e4.}
+d4 {Beli odpre sredino.}
+Nxe4 {Vzemi s skakačem.}
+Bd3 {Razvoj z napadom na skakača.}
+d5 {Opora za skakača.}
+Nxe5 {Beli vzame kmeta nazaj.}
+Nd7 {Takoj izzoveš močnega skakača na e5.}
+Nxd7 {Menjava.}
+Bxd7 {Razvit lovec, enaka igra.}
+O-O {Beli rokira.}
+Bd6 {Lovec meri na h2.}
+# stafford | Staffordov gambit: pasti in resnica | b | Petrov's Defense: Stafford Gambit
+> Poznaj obe plati tega gambita. V hitrih partijah prinese lepe pasti. Če beli pozna 5. d3 in 6. Le2 s c3, imaš kmeta manj brez pravega nadomestila. Za rapid priporočam 3... d6.
+@ https://en.wikipedia.org/wiki/Stafford_Gambit | Wikipedia: Stafford Gambit
+@ https://www.chess.com/blog/ThummimS/stafford-gambit-traps-a-complete-guide | Chess.com blog: Stafford Gambit guide
+! gambit
+== Past po 5. d3 in 6. Lg5
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Napad na e4.}
+Nxe5 {Beli vzame.}
+Nc6 {Staffordov gambit: daš kmeta za hiter razvoj.}
+Nxc6 {Beli zamenja.}
+dxc6 {Odprta linija d za damo in diagonala za lovca c8.}
+d3 {Najbolj trdna obramba e4.}
+Bc5 {Lovec meri na f2.}
+Bg5 {Videti je naravno, a je huda napaka.}
+Nxe4 {Žrtvuješ damo!}
+Bxd8 {Beli vzame damo in dobi mat.}
+Bxf2+ {Šah.}
+Ke2 {Edina poteza.}
+Bg4# {Mat z dvema lovcema in skakačem.}
+== Past po 5. e5
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Napad na e4.}
+Nxe5 {Beli vzame.}
+Nc6 {Gambit.}
+Nxc6 {Menjava.}
+dxc6 {Odprte linije.}
+e5 {Beli napade skakača.}
+Ne4 {Skoči naprej, ne nazaj! Skakač gleda na f2.}
+d3 {Beli hoče pregnati skakača in s tem izgubi.}
+Bc5 {Napad na f2. Če beli vzame skakača, pride ...Lxf2+ in dama na d1 pade.}
+dxe4 {Beli vzame.}
+Bxf2+ {Kralj mora vzeti ali stopiti na e2.}
+Ke2 {Kralj se odmakne.}
+Bg4+ {Dobiš damo.}
+== Prava obramba belega: 6. Le2
+e4 {Sredina.}
+e5 {Enak delež.}
+Nf3 {Napad na e5.}
+Nf6 {Napad na e4.}
+Nxe5 {Beli vzame.}
+Nc6 {Gambit.}
+Nxc6 {Menjava.}
+dxc6 {Odprte linije.}
+d3 {Trdno.}
+Bc5 {Pogled na f2.}
+Be2 {Pokrije g4. To je najboljši odgovor belega.}
+h5 {Podpreš ...Sg4. Najbolj neprijeten poskus.}
+c3 {Beli pripravi d4 in ustavi lovca. Zdaj imaš le še praktične možnosti.}
+Ng4 {Napad na f2 in h2.}
+d4 {Beli zapre diagonalo. Objektivno stoji precej bolje, zato to linijo pusti za hitre partije.}
+# soller | Sollerjev gambit (1. d4 e5 2. dxe5 f6) | b | Englund Gambit
+> Daš kmeta za odprto linijo f in hiter razvoj. Boljši vrstni red je najprej 2... Sc6 in šele nato ...f6, ker po takojšnjem 2... f6 beli s 3. e4 dobi veliko prednost.
+@ https://en.wikipedia.org/wiki/Englund_Gambit | Wikipedia: Englund Gambit
+! gambit
+== Boljši vrstni red: 2... Sc6 in 3... f6
+d4 {Beli odpre z daminim kmetom.}
+e5 {Englundov gambit.}
+dxe5 {Beli vzame.}
+Nc6 {Najprej razvoj z napadom na e5.}
+Nf3 {Beli brani e5.}
+f6 {Sollerjev gambit: odpreš linijo f.}
+exf6 {Beli vzame.}
+Nxf6 {Skakač je razvit. Rokada bo trdnjavo postavila na odprto linijo f.}
+Bg5 {Vezava.}
+h6 {Vprašaš lovca, kam gre.}
+Bh4 {Ohrani vezavo.}
+Bc5 {Lovec na f2.}
+e3 {Beli zapre diagonalo.}
+g5 {Preženeš lovca in odpreš pot skakaču na e4.}
+Bg3 {Lovec se umakne.}
+Ne4 {Aktivne figure so tvoje nadomestilo za kmeta. Beli stoji bolje, a mora igrati natančno.}
+# qgd | Zdrav odgovor na 1. d4: 1... d5 | b | Queen's Gambit Declined
+> Če hočeš proti 1. d4 nekaj, kar drži tudi proti dobro pripravljenim nasprotnikom, je to najboljša osnova. Zavzameš sredino, hitro rokiraš in napadeš s ...c5.
+@ https://en.wikipedia.org/wiki/Queen%27s_Gambit_Declined | Wikipedia: Queen's Gambit Declined
+== Damin gambit: 2. c4 e6
+d4 {Beli vzame sredino.}
+d5 {Ti tudi.}
+c4 {Damin gambit: napad na d5.}
+e6 {Trdno podpreš d5. Cena je zaprt lovec na c8.}
+Nc3 {Drugi napadalec na d5.}
+Nf6 {Drugi branilec.}
+Bg5 {Beli veže branilca.}
+Be7 {Vezave ni več.}
+e3 {Odpre lovca.}
+O-O {Najprej kralj.}
+Nf3 {Razvoj.}
+h6 {Vprašaš lovca in kralju narediš luknjo.}
+Bh4 {Ohrani pritisk.}
+b6 {Rešiš problem lovca c8: razvil ga boš na b7.}
+Bd3 {Beli razvija.}
+Bb7 {Lovec gleda na e4. Sledita ...Sbd7 in ...c5.}
+== London: 2. Lf4
+d4 {Sredina.}
+d5 {Sredina.}
+Bf4 {Londonski sistem: beli razvije lovca pred e3.}
+Nf6 {Razvoj.}
+e3 {Trikotnik kmetov.}
+c5 {Takoj napadeš d4. To je najbolj neprijeten odgovor.}
+c3 {Podpora d4.}
+Nc6 {Drugi napadalec.}
+Nf3 {Razvoj.}
+Qb6 {Napad na b2, ki ga je lovec s c1 zapustil.}
+Qb3 {Beli ponudi menjavo.}
+c4 {Vzameš prostor in preženeš damo.}
+Qc2 {Dama se umakne.}
+Bf5 {Še pridobiš čas! Če beli vzame lovca, vzameš na b2 in ujameš trdnjavo.}
+# english | Proti angleški (1. c4 e5) | b | English Opening: King's English Variation
+> Beli igra sicilijanko z obrnjenimi barvami. Ti vzameš sredino z ...e5 in jo odpreš z ...d5, ko si pripravljen.
+@ https://en.wikipedia.org/wiki/English_Opening | Wikipedia: English Opening
+== Obrnjeni zmaj
+c4 {Beli nadzoruje d5 s strani.}
+e5 {Vzameš sredino.}
+Nc3 {Pogled na d5 in e4.}
+Nf6 {Razvoj, priprava ...d5.}
+Nf3 {Napad na e5.}
+Nc6 {Obramba.}
+g3 {Lovec bo na g2 pritiskal na d5.}
+d5 {Pravi trenutek: odpreš sredino, preden je beli razvit.}
+cxd5 {Menjava.}
+Nxd5 {Skakač v sredini.}
+Bg2 {Pritisk na d5.}
+Nb6 {Umakneš ga, da beli z menjavo na d5 ne pridobi časa.}
+O-O {Beli rokira.}
+Be7 {Mirno do rokade. Imaš več prostora v sredini.}

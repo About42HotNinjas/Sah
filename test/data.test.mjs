@@ -1,0 +1,21 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Chess } from 'chess.js';
+import { key, plural, line } from '../src/util.js'; import { describe } from '../src/comment.js'; import { findErrors } from '../src/games.js';
+const J = f => JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)));
+const lib = J('lib'), tree = J('tree'), lessons = J('lessons'), puzzles = J('puzzles');
+test('vse otvoritve so igralne, imajo idejo in opis vsake poteze', () => {
+  let hit = 0; assert.equal(new Set(lib.o.map(o => o[1])).size, 3177);
+  for (const o of lib.o) { const st = line(o[2].split(' ')); assert.ok(lib.f[o[1].split(':')[0]][1]); for (const s of st) assert.ok(describe(s.before, s.san)); if (tree[key(st.at(-1).fen)]) hit++; }
+  console.log('otvoritve s pogostimi odgovori:', hit, 'od', lib.o.length);
+});
+test('ključi položajev se ujemajo s Pythonom, tudi pri en passant', () => {
+  let n = 0; for (const [k, v] of Object.entries(tree)) { const c = new Chess(k + ' 0 1'); assert.equal(key(c.fen()), k); for (const [s] of v.slice(0, -1)) { c.move(s); c.undo(); } if (k.split(' ')[3] !== '-') n++; } assert.ok(n > 0);
+});
+test('lekcije so igralne', () => { for (const L of lessons) for (const l of L.lines) { line(l.moves.map(m => m[0])); assert.ok(l.moves.every(m => m[1])); } });
+test('rešitve ugank so dovoljene', () => { for (const p of puzzles) { const c = new Chess(p[1]); for (const u of p[2].split(' ')) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } });
+test('slovenska množina', () => assert.deepEqual([1, 2, 3, 5, 11, 101, 102].map(n => plural(n, 'a', 'b', 'c', 'd')), ['1 a', '2 b', '3 c', '5 d', '11 d', '101 a', '102 b']));
+test('napaka v partiji postane vaja', async () => {
+  const c = new Chess(); for (const s of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5']) c.move(s);
+  const moves = c.history({ verbose: true }), p = { side: 'w', moves, clk: null, inc: 0, id: 'x' };
+  const { errs } = await findErrors(p, async fen => fen === moves[6].before ? { cp: 120, pv: ['f3d4'] } : fen === moves[7].before ? { cp: 150, pv: ['d8g5'] } : { cp: 0, pv: ['a2a3'] });
+  assert.equal(errs[0].played, 'Nxe5'); assert.equal(errs[0].pv[0], 'Nxd4'); assert.equal(errs[0].type, 'opening');
+});

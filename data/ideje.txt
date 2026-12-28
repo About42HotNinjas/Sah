@@ -1,0 +1,130 @@
+Sicilian Defense|Sicilijanska obramba|Črni s kmetom c napade d4 in ustvari neuravnoteženo igro. Beli ima navadno več prostora in razvoja, črni pa polodprto linijo c in dolgoročne možnosti na daminem krilu.|Odpri sredino z d4 in napadaj na kraljevem krilu, preden se črni uredi.|Pritiskaj po liniji c, igraj ...a6 in ...b5 ter išči udar ...d5.
+Ruy Lopez|Španska partija|Lovec na b5 pritiska na skakača, ki brani e5. Beli ne grozi takoj, temveč gradi dolgotrajen pritisk na črno sredino.|Rokiraj, pripravi c3 in d4 ter skakača prek d2 in f1 pripelji proti kralju.|Z ...a6 in ...b5 preženi lovca, utrdi e5 in poišči igro z ...d5 ali ...c5.
+French Defense|Francoska obramba|Črni gradi trdno verigo e6–d5. Beli dobi prostor, črni pa jasno tarčo na d4. Slabost črnega je zaprt lovec na c8.|Obdrži d4, izkoristi prostor in igraj na kraljevem krilu.|Udari z ...c5 na d4, nato z ...f6 na e5, in poišči pot za lovca c8.
+Queen's Gambit Declined|Odklonjeni damin gambit|Črni z ...e6 trdno podpre d5. Igra je zdrava in počasna, glavni problem črnega pa je lovec c8.|Pritiskaj na d5, razvij lovca na g5 ali f4 in izberi napad na daminem krilu ali e4.|Rokiraj hitro, sprosti se z menjavami in udari ...c5.
+Italian Game|Italijanska partija|Lovec na c4 meri na f7. Beli se hitro razvije in s c3 ter d4 odpre sredino, ali pa z d3 igra počasi.|Rokiraj, pripravi d4 in bodi pozoren na udarce na f7.|Napadi e4 s ...Sf6, razvij se in ob priliki odpri sredino z ...d5.
+English Opening|Angleška otvoritev|Beli nadzoruje d5 s strani in sredino zavzame kasneje. Igra pogosto spominja na sicilijanko z obrnjenimi barvami.|Lovca postavi na g2, pritiskaj na d5 in širi se na daminem krilu z b4.|Vzemi sredino z ...e5 ali pa zrcali z ...c5. Išči ugoden trenutek za ...d5.
+King's Gambit Accepted|Sprejeti kraljev gambit|Beli da kmeta f, da odpre linijo f in zgradi sredino z d4. Igra je ostra, oba kralja sta v nevarnosti.|Prepreči ...Dh4+ s Sf3, zgradi sredino in napadi f7.|Vrni kmeta ob pravem času z ...d5 ali ga brani z ...g5 in izkoristi oslabljenega kralja.
+King's Gambit Declined|Odklonjeni kraljev gambit|Črni ne vzame na f4, temveč se razvija ali protinapade v sredini.|Obdrži pritisk na e5 in odpri linijo f.|Lovec na c5 prepreči rokado belega, ...d5 pa odpre igro na oslabljenega kralja.
+King's Gambit|Kraljev gambit|Beli ponudi kmeta f za linijo f in močno sredino.|Sf3, d4 in napad na f7.|Vzemi in vrni kmeta z ...d5 ali pa se mirno razvij.
+King's Indian Defense|Kraljeva indijska obramba|Črni belemu prepusti sredino in jo nato napade z ...e5 ali ...c5. Pogosto beli napada na daminem, črni pa na kraljevem krilu.|Izkoristi prostor in prodiraj s c5 na daminem krilu.|Po zaprti sredini potisni ...f5 in napadaj kralja.
+Caro-Kann Defense|Caro-Kannova obramba|Črni z ...c6 podpre ...d5 in lovca c8 pogosto razvije pred ...e6. Položaj je trden in brez hudih slabosti.|Izberi prostor z e5 ali mirno menjavo na d5 z Ld3.|Razvij lovca na f5 ali g4, nato ...e6 in udar ...c5.
+Nimzo-Indian Defense|Nimzo-indijska obramba|Lovec na b4 veže skakača in nadzoruje e4. Črni je pripravljen dati lovca za skakača, da belemu pokvari kmete.|Pridobi lovski par in izkoristi močno sredino.|Nadzoruj e4 in napadaj dvojna kmeta na c3 in c4.
+Queen's Pawn Game|Otvoritev daminega kmeta|Beli začne z d4 in izbere miren razvoj brez takojšnjega c4.|Razvij lovce, rokiraj in pripravi e4 ali c4.|Zavzemi sredino z ...d5 in udari ...c5.
+Semi-Slav Defense|Polslovanska obramba|Črni združi ...c6 in ...e6. Kmet d5 je zelo trden, lovec c8 pa čaka na ...dxc4 in ...b5.|Odpri sredino z e4 ali napadi z g4 v ostrih variantah.|Vzemi na c4, podpri z ...b5 in sprosti lovca z ...c5.
+Dutch Defense|Nizozemska obramba|Črni s kmetom f takoj nadzoruje e4 in meri na kraljevo krilo. Zato je njegov kralj nekoliko odprt.|Lovec na g2 in potisk e4 razkrijeta slabosti.|Izberi kamniti zid, Leningrad z ...g6 ali klasično postavitev in napadaj kralja.
+Benoni Defense|Benoni|Črni dopusti d5 in dobi neuravnoteženo igro: beli ima sredino, črni večino na daminem krilu in dolgo diagonalo.|Pripravi e5 in prodor v sredini.|Pritiskaj na e4 in potisni ...b5.
+Queen's Gambit Accepted|Sprejeti damin gambit|Črni vzame na c4 in ne poskuša držati kmeta. V zameno dobi hiter razvoj in udar ...c5.|Vzemi nazaj z lovcem in igraj na sredino z e4.|Takoj napadi d4 z ...c5 in razvij damino krilo z ...a6 in ...b5.
+Grünfeld Defense|Grünfeldova obramba|Črni dopusti veliko belo sredino, nato jo napade z lovcem na g7 in ...c5.|Podpri sredino in jo potisni naprej.|Združi napade na d4: ...Lg7, ...c5, ...Sc6 in ...Lg4.
+Neo-Grünfeld Defense|Neo-Grünfeldova obramba|Kot Grünfeldova, vendar je beli lovca že postavil na g2. Pritisk na d5 je zato večji, bela sredina pa manj ostra.|Izkoristi lovca g2 in prostor.|Udari sredino z ...c5 ali ...e5.
+Queen's Indian Defense|Damina indijska obramba|Črni razvije lovca na b7 in s figurami nadzoruje e4, namesto da bi sredino zasedel s kmeti.|Pripravi e4 ali izkoristi prostor z d5.|Drži e4, rokiraj in izberi ...d5 ali ...c5.
+Queen's Indian Accelerated|Pospešena damina indijska|Črni takoj igra ...b6 in meri na e4.|Vzemi sredino z e4, če je mogoče.|Hitro nadzoruj e4 z lovcem b7.
+Pseudo Queen's Indian Defense|Psevdo damina indijska|Damina indijska postavitev brez belega c4.|Razvijaj se mirno in pripravi e4 ali c4.|Lovec b7 nadzoruje e4, sledi ...c5.
+Alekhine Defense|Aljehinova obramba|Skakač na f6 izziva bele kmete, naj gredo naprej, da jih črni kasneje napade.|Vzemi prostor, a ne pretiravaj s kmeti.|Napadaj napredovano sredino z ...d6, ...Lg4 in ...c5.
+Scotch Game|Škotska partija|Beli z d4 takoj odpre sredino. Dobi prostor in hitro igro figur.|Razvijaj se z napadi in izkoristi prostor.|Pritiskaj na d4 in e4 z ...Lc5 ali ...Sf6.
+Indian Defense|Indijska obramba|Črni s ...Sf6 najprej prepreči e4 in ostane prilagodljiv.|Vzemi prostor s c4 ali izberi mirno postavitev.|Odloči se med ...g6, ...e6 in ...c5 glede na igro belega.
+Slav Defense|Slovanska obramba|Črni podpre d5 z ...c6 in pusti diagonalo lovcu c8 odprto.|Pritiskaj na d5 in b7, pripravi e4.|Razvij lovca na f5 ali g4 pred ...e6, včasih vzemi na c4.
+Petrov's Defense|Petrova obramba|Namesto obrambe e5 črni napade e4. Igra je simetrična in trdna.|Razvij se hitreje in napadaj skakača na e4.|Po 3. Sxe5 najprej ...d6, nato ...Sxe4 in opora ...d5.
+Four Knights Game|Partija štirih skakačev|Obe strani razvijeta skakača. Položaj je zdrav in simetričen.|Izberi Lb5 za pritisk ali d4 za odprto igro.|Ohrani simetrijo ali jo prekini z ...Sd4.
+Three Knights Opening|Partija treh skakačev|Beli razvije oba skakača, črni pa odstopi od simetrije.|Odpri igro z d4, dokler imaš prednost v razvoju.|Najvarneje je z ...Sf6 preiti v štiri skakače.
+Zukertort Opening|Zukertortova otvoritev|Beli s Sf3 prepreči ...e5 in še ne pokaže načrta. Pogosto preide v druge otvoritve.|Izberi med d4, c4 in g3 glede na odgovor črnega.|Vzemi sredino z ...d5 ali zrcali s ...Sf6.
+Réti Opening|Rétijeva otvoritev|Beli napade d5 s c4 in lovcem na g2, sredino pa nadzoruje od daleč.|Lovec na g2, nato pritisk po diagonali in b3.|Trdno podpri d5 ali potisni ...d4 za prostor.
+Scandinavian Defense|Skandinavska obramba|Črni takoj udari e4. Po menjavi pride dama zgodaj v igro, zato beli pridobi čas.|Napadi damo s Sc3 in se hitro razvij.|Umakni damo na a5 ali d6, razvij lovca c8 in igraj ...c6.
+Philidor Defense|Philidorjeva obramba|Črni e5 brani z ...d6. Postavitev je trdna, a nekoliko pasivna.|Vzemi prostor z d4 in razvij lovca na c4.|Drži e5 s ...Sd7 in ...c6 ter potrpežljivo čakaj na protiudar.
+Lion Defense|Levja obramba|Oblika Philidorja z zgodnjim ...Sbd7 in ...e5. Črni se zloži in kasneje napada na kraljevem krilu.|Izkoristi prostor in odpri sredino.|Utrdi e5, nato ...h6 in ...g5.
+Nimzowitsch Defense|Nimzowitscheva obramba|Črni s ...Sc6 pritisne na d4 in izzove belega, naj zasede sredino.|Vzemi sredino z d4 in jo podpri.|Udari z ...d5 ali ...e5.
+Vienna Game|Dunajska partija|Beli s Sc3 podpre e4 in ohrani možnost f4.|Potisni f4 ali razvij lovca na c4 in napadaj.|S ...Sf6 in ...d5 takoj odpri sredino.
+Vienna Gambit, with Max Lange Defense|Dunajski gambit|Beli ponudi kmeta f po dunajskem začetku.|Odpri linijo f in zgradi sredino.|Vzemi kmeta in ga po potrebi vrni za razvoj.
+Bishop's Opening|Lovčeva otvoritev|Lovec takoj meri na f7, kmet f pa ostane prost za kasnejši f4.|Igraj d3, Sf3 in ohrani možnost f4.|Napadi e4 s ...Sf6 in pripravi ...c6 z ...d5.
+Modern Defense|Moderna obramba|Črni razvije lovca na g7 in belemu pusti vso sredino, da jo kasneje napade.|Zgradi sredino in razvij figure brez hitenja.|Pritiskaj na d4 z ...c5 ali ...e5.
+Robatsch Defense|Robatscheva obramba|Drugo ime za moderno postavitev z ...g6 in ...Lg7.|Zavzemi sredino in ohrani razvoj.|Napadaj sredino z ...c5 ali ...d5.
+Pirc Defense|Pirčeva obramba|Črni razvije ...d6, ...Sf6 in ...g6 ter napade sredino od strani. Ime ima po slovenskem velemojstru Vasji Pircu.|Izberi napad s f4 ali Le3, Dd2 in Lh6.|Rokiraj in udari z ...e5 ali ...c5.
+Czech Defense|Češka obramba|Sorodnica Pirčeve obrambe z ...c6 in ...d6.|Vzemi prostor s f4 ali se razvijaj s Sf3.|Pripravi ...e5 ali ...d5.
+King's Pawn Game|Otvoritev kraljevega kmeta|Beli zavzame sredino in odpre pot lovcu in dami.|Hiter razvoj, rokada in d4.|Vzemi svoj delež sredine in razvijaj z napadi.
+King's Pawn Opening|Otvoritev kraljevega kmeta|Beli zavzame sredino in odpre pot lovcu in dami.|Hiter razvoj, rokada in d4.|Odgovori v sredini in razvijaj z napadi.
+King's Knight Opening|Otvoritev kraljevega skakača|Skakač na f3 napade e5 in pripravi rokado.|Izberi špansko, italijansko ali škotsko igro.|Brani e5 s ...Sc6 ali protinapadi s ...Sf6.
+Van Geet Opening|Van Geetova otvoritev|Beli začne s Sc3 in pritisne na d5 in e4.|Potisni e4 ali d4 in preidi v znane položaje.|Vzemi sredino z ...d5 in ob priliki preženi skakača z ...d4.
+Pterodactyl Defense|Pterodaktil|Črni združi lovca na g7 z ...c5 in ...Da5. Cilj je pritisk na d4 in c3.|Ohrani sredino in razvoj.|Pritiskaj po diagonali in s damo na a5.
+Catalan Opening|Katalonska otvoritev|Beli združi damin gambit z lovcem na g2, ki pritiska vse do b7.|Pritisk po diagonali in liniji c, kmeta c4 vrneš s časom.|Vzemi na c4 in sprosti damino krilo ali trdno drži d5.
+Bird Opening|Birdova otvoritev|Kmet na f4 nadzoruje e5 in pripravlja napad na kraljevem krilu. To je nizozemska obramba s potezo več.|Sf3, e3, Le2 in rokada, nato De1 in e4.|Fromov gambit 1... e5 je najostrejši. Mirneje je ...d5 in ...g6.
+Tarrasch Defense|Tarrascheva obramba|Črni sprejme osamljenega kmeta d5 v zameno za aktivne figure.|Blokiraj in napadaj kmeta d5, lovec sodi na g2.|Igraj aktivno in pripravi ...d4.
+Polish Opening|Poljska otvoritev|Kmet na b4 vzame prostor na daminem krilu, lovec pa gre na b2 in pritisne na e5.|Lb2, e3 in nadaljevanje na daminem krilu.|Vzemi sredino z ...e5 ali ...d5 in napadi b4.
+Blackmar-Diemer Gambit|Blackmar-Diemerjev gambit|Beli da kmeta za linijo f in hiter razvoj.|Figure hitro usmeri proti kralju: Ld3, De1–h4.|Vrni kmeta ob pravem času ali se mirno razvij z ...e6 ali ...g6.
+Bogo-Indian Defense|Bogo-indijska obramba|Šah na b4 črnemu omogoči hiter razvoj in rokado.|Izkoristi prostor in lovski par.|Zamenjaj lovca, igraj ...d6 in ...e5.
+King's Indian Attack|Kraljevi indijski napad|Beli igra Sf3, g3, Lg2, rokado in d3, nato e4. Postavitev deluje proti skoraj vsemu.|Potisni e5 in napadaj na kraljevem krilu.|Širi se na daminem krilu s ...c5 in ...b5.
+Hungarian Opening|Madžarska otvoritev|Beli začne z g3 in lovcem na g2, sredino pa prepusti nasprotniku.|Napadi sredino s c4 ali d3 in e4.|Vzemi prostor z ...d5 in ...e5.
+Grob Opening|Grobova otvoritev|Kmet na g4 pripravi Lg2 in napad na d5. Kralj je zaradi tega močno oslabljen.|Pritiskaj po diagonali s c4 in Db3.|Vzemi sredino z ...d5 in izkoristi oslabljeno polje h4.
+Nimzo-Larsen Attack|Nimzo-Larsenov napad|Lovec na b2 pritiska na e5 in dolgo diagonalo.|Izzovi sredino s c4, e3 ali f4.|Zgradi sredino z ...e5 in ...d5 ter jo trdno podpri.
+Center Game|Središčna partija|Beli takoj odpre sredino. Dama pride zgodaj na d4, zato črni pridobi čas.|Dolga rokada in napad na kraljevem krilu.|Napadi damo s ...Sc6 in igraj ...d5.
+Danish Gambit|Danski gambit|Beli da enega ali dva kmeta, da lovca usmeri proti kraljevemu krilu.|Lovca na c4 in b2, hiter napad na f7.|Najbolj zanesljivo je vrniti kmeta z ...d5.
+Latvian Gambit|Latvijski gambit|Črni takoj odgovori z ...f5. Igra je zelo tvegana, a polna pasti.|Vzemi na e5 in izkoristi oslabljenega kralja.|Razvij damo na f6 in ustvari zaplete.
+Ponziani Opening|Ponzianijeva otvoritev|Beli s c3 takoj pripravi d4.|Zgradi sredino z d4.|Udari takoj z ...d5 ali ...Sf6.
+Old Indian Defense|Stara indijska obramba|Črni igra ...d6 in ...e5, lovca pa razvije skromno na e7. Trdno, a nekoliko tesno.|Izkoristi prostor.|Drži e5, išči menjave in igro na daminem krilu.
+Rat Defense|Podganja obramba|Črni začne z ...d6 in ostane prilagodljiv.|Vzemi sredino in se razvij.|Preidi v Pirca, Philidorja ali udari z ...e5.
+Trompowsky Attack|Trompowskyjev napad|Lovec na g5 takoj sprašuje skakača f6 in se izogne indijski teoriji.|Zamenjaj na f6 za pokvarjene kmete ali podpri sredino.|Skoči s ...Se4, igraj ...d5 ali ...c5.
+Kádas Opening|Kádaseva otvoritev|Beli začne s h4. Sredine se ne dotakne.|Skušaj ustvariti prostor na kraljevem krilu.|Preprosto vzemi sredino in se razvij.
+Englund Gambit|Englundov gambit|Črni da kmeta za hiter razvoj in pasti. Proti natančni igri nadomestilo ni zadostno.|Vzemi, se mirno razvij in ne drži kmeta za vsako ceno.|Napadi e5, razvij se hitro in išči taktiko na b2 in f2.
+Richter-Veresov Attack|Richter-Veresovov napad|Beli z Lg5 pritisne na f6 in pripravi e4.|Potisni e4 in rokiraj na dolgo.|Brani e4 in udari ...c5.
+Owen Defense|Owenova obramba|Črni z ...b6 in ...Lb7 pritisne na e4.|Zgradi polno sredino in podpri e4 z Ld3.|Napadaj e4 in udari ...c5.
+Benko Gambit|Benkov gambit|Črni da kmeta b za trajen pritisk po linijah a in b.|Vzemi kmeta, utrdi se in vrni pobudo v sredini z e5.|Lovec na g7, trdnjavi na a in b, pritisk brez hitenja.
+Ware Opening|Wareova otvoritev|Beli začne z a4, kar je za sredino izgubljena poteza.|Skušaj igro prevesti v običajno postavitev.|Vzemi sredino z ...e5 ali ...d5.
+English Defense|Angleška obramba|Črni z ...b6 in ...Lb7 dopusti veliko sredino, da jo napade.|Podpri sredino in razvij figure.|Udari z ...f5 ali ...Lb4.
+Torre Attack|Torrejev napad|Beli razvije lovca na g5 brez c4. Načrt je preprost: e3, c3, Sbd2 in e4.|Potisni e4 ali napadaj na kraljevem krilu.|Napadi b2 z ...Db6 in d4 z ...c5.
+Rubinstein Opening|Rubinsteinova otvoritev|Beli igra Sf3, e3 in b3 ali Ld3 ter pripravi skok na e5.|Skakač na e5 in napad na kraljevem krilu.|Udari ...c5 in razvij lovca pred ...e6, če je mogoče.
+Barnes Opening|Barnesova otvoritev|Poteza f3 vzame skakaču naravno polje in oslabi kralja.|Popravi škodo z e4 in d4.|Vzemi sredino in pazi na oslabljeno diagonalo e1–h4.
+Van't Kruijs Opening|Van't Kruijsova otvoritev|Skromna poteza e3 ohrani vse možnosti, a ne vzame prostora.|Preidi v d4, f4 ali c4.|Vzemi prosto sredino z ...e5 in ...d5.
+Borg Defense|Borgova obramba|Zrcalni Grob: ...g5 za črnega. Hudo oslabi kralja.|Zgradi sredino in napadi g5 s h4.|Lovec na g7 in igra po diagonali.
+St. George Defense|Obramba svetega Jurija|Črni igra ...a6 in ...b5 ter lovca na b7.|Vzemi sredino in napadi b5 z a4.|Pritisk na e4 in kasnejši ...c5.
+Sodium Attack|Natrijev napad|Skakač na a3 stoji ob robu in ne nadzoruje sredine.|Prestavi ga na c4 ali c2.|Vzemi sredino.
+Mikenas Defense|Mikenasova obramba|Črni s ...Sc6 izzove d5 in nato igra ...e5.|Vzemi prostor z d5.|Udari z ...e5 in razvijaj lovca na b4.
+Mieses Opening|Miesesova otvoritev|Beli igra d3 in pusti prvi korak v sredini črnemu.|Preidi v kraljevi indijski napad ali e4.|Vzemi sredino.
+London System|Londonski sistem|Lovec pride na f4 pred e3, kmeti pa stojijo na c3, d4 in e3. Enaka postavitev deluje proti skoraj vsemu.|Skakač na e5, Ld3 in napad na h7.|Napadi d4 z ...c5 in b2 z ...Db6.
+Elephant Gambit|Slonji gambit|Črni takoj udari z ...d5 in ponudi kmeta. Objektivno je dvomljivo.|Vzemi na d5 ali e5 in se razvij.|Hiter razvoj in ...e4 za prostor.
+Rapport-Jobava System|Rapport-Jobavov sistem|Beli združi Sc3 in Lf4 ter cilja na c7 s skokom na b5.|Sb5, dolga rokada in napad s h4.|Zapri b5 z ...a6 ali udari z ...c5.
+Portuguese Opening|Portugalska otvoritev|Beli igra Lb5 pred Sf3. Lovec na b5 še ničesar ne napada.|Ohrani možnost f4 in se razvijaj.|Preženi lovca z ...c6 in pripravi ...d5.
+Colle System|Collejev sistem|Beli igra e3, Ld3 in c3, nato potisne e4.|Pripravi e4 in napad na h7.|Razvij lovca c8 zgodaj in udari ...c5.
+Blumenfeld Countergambit|Blumenfeldov protigambit|Črni da kmeta b, da dobi močno sredino z ...d5.|Pritisni z Lg5 ali se odreci kmetu.|Zgradi sredino z ...d5 in ...e5.
+Amar Opening|Amarova otvoritev|Skakač na h3 stoji ob robu in ne pomaga sredini.|Nadaljuj z g3 in f4.|Vzemi sredino in ob priliki zamenjaj na h3.
+Zukertort Defense|Zukertortova obramba|Črni skakača postavi na h6 ali a6 in sredino pusti belemu.|Vzemi sredino in se razvij.|Čim prej udari s kmeti v sredini.
+Ware Defense|Wareova obramba|Črni začne z ...a5 in izgubi čas.|Vzemi celo sredino.|Popravi razvoj z ...e5 ali ...d5.
+Slav Indian|Slovanska indijska|Črni združi ...Sf6 in ...c6 ter čaka z ...d5.|Vzemi prostor.|Preidi v slovansko obrambo z ...d5.
+Polish Defense|Poljska obramba|Črni z ...b5 vzame prostor na daminem krilu, a pusti sredino.|Zgradi sredino z e4 in napadi b5.|Lovec na b7 in pritisk na e4.
+Mexican Defense|Mehiška obramba|Črni razvije oba skakača in izzove d5.|Vzemi prostor z d5 ali se mirno razvij.|Skakača preusmeri prek e5 in udari sredino.
+Marienbad System|Marienbadski sistem|Črni igra ...b6 z ...Sf6 in nato ...c5.|Vzemi prostor v sredini.|Pritiskaj po diagonali b7.
+Kangaroo Defense|Kengurujska obramba|Črni z ...e6 in šahom na b4 ohrani možnost ...f5.|Izkoristi prostor.|Preidi v bogo-indijsko ali nizozemsko.
+Horwitz Defense|Horwitzova obramba|Črni začne z ...e6 in ostane prilagodljiv.|Izberi e4 za francosko ali c4.|Izberi med ...d5, ...f5 in ...Sf6.
+Hippopotamus Defense|Povodni konj|Črni postavi vse kmete na šesto vrsto in čaka.|Vzemi prostor in ne hiti z napadom.|Po pripravi udari na eni strani.
+Goldsmith Defense|Goldsmithova obramba|Črni začne s ...h5 in oslabi kraljevo krilo.|Vzemi sredino.|Razvij se in ne oslabi se še bolj.
+English Orangutan|Angleški orangutan|Beli združi c4 z b4 in vzame prostor na daminem krilu.|Lb2 in pritisk po diagonali.|Vzemi sredino.
+Clemenz Opening|Clemenzova otvoritev|Poteza h3 ne pomaga ne razvoju ne sredini.|Preidi v običajno otvoritev.|Vzemi sredino.
+Carr Defense|Carrova obramba|Črni začne s ...h6 in izgubi čas.|Vzemi sredino in se hitro razvij.|Zgradi trdno postavitev.
+Anderssen's Opening|Anderssenova otvoritev|Poteza a3 je čakanje in prepreči ...Lb4.|Igraj obrnjene obrambe s potezo več.|Vzemi sredino.
+Amazon Attack|Napad amazonke|Beli zgodaj razvije damo na d3, da podpre e4.|Potisni e4.|Pridobi čas z napadi na damo.
+Zaire Defense|Zairska obramba|Črni skakača umika na začetno vrsto in izziva belega.|Vzemi sredino in se normalno razvij.|Kasneje napadi razširjeno sredino.
+Yusupov-Rubinstein System|Jusupov-Rubinsteinov sistem|Beli igra Sf3 in e3 ter se izogne ostri teoriji.|Ld3, b3 in skok na e5.|Udari ...c5 in razvij lovca na b7.
+Wade Defense|Wadeova obramba|Črni z ...d6 in ...Lg4 hitro reši lovca c8.|Vzemi prostor in vprašaj lovca s h3.|Zamenjaj na f3 in udari temna polja.
+Vulture Defense|Jastrebova obramba|Črni po ...c5 in d5 skoči s skakačem na e4.|Preženi skakača s f3 ali Dc2.|Pritisk z ...Da5 in ...e6.
+Valencia Opening|Valencijska otvoritev|Beli z d3 in Sd2 pripravi e4 brez obveznosti.|Preidi v kraljevi indijski napad.|Vzemi sredino.
+Saragossa Opening|Zaragoška otvoritev|Poteza c3 pripravi d4.|Igraj slovansko s potezo več.|Vzemi sredino.
+Queen's Pawn, Mengarini Attack|Mengarinijev napad|Beli zgodaj razvije damo na c2, da podpre e4.|Potisni e4 in zgradi sredino.|Udari sredino z ...d5 ali ...c5, dokler beli še ni razvit.
+Queen's Gambit|Damin gambit|Beli s c4 napade d5 in ponudi kmeta, ki ga skoraj vedno dobi nazaj.|Pritisni na d5 in pripravi e4.|Podpri d5 z ...e6 ali ...c6, ali pa vzemi in udari ...c5.
+Paleface Attack|Napad bledoličnika|Beli z f3 pripravi e4.|Potisni e4 in zgradi veliko sredino.|Prepreči e4 z ...d5.
+Montevideo Defense|Montevidejska obramba|Črni skakača po d5 umakne na b8.|Izkoristi prostor in razvoj.|Udari sredino z ...d6 in ...e6.
+Lemming Defense|Lemingova obramba|Skakač na a6 stoji ob robu.|Vzemi sredino, včasih zamenjaj na a6.|Pripravi ...c5.
+Lasker Simul Special|Laskerjeva posebnost|Črni na 1. g3 odgovori s ...h5 in želi takoj odpreti linijo h.|Vzemi sredino in ustavi kmeta h s h4 ali Sf3.|Potisni ...h4, a ne zanemari razvoja.
+Irish Gambit|Irski gambit|Beli žrtvuje skakača na e5 za sredino. Nadomestilo ni zadostno.|Zgradi sredino in upaj na napad.|Vzemi in se mirno razvij.
+Gunderam Defense|Gunderamova obramba|Črni brani e5 z damo na e7 in zapre lovca.|Razvij se hitro in odpri sredino.|Pripravi ...d6 in ...g6.
+Global Opening|Globalna otvoritev|Beli igra h3 in a3 ter izgubi dve potezi. Črni dobi sredino.|Preidi v običajno igro in se razvij.|Vzemi celo sredino.
+Fried Fox Defense|Obramba ocvrte lisice|Črni kralja prestavi na f7. To je šaljiva in slaba otvoritev.|Vzemi sredino in napadi kralja.|Poskusi utrditi kralja.
+East Indian Defense|Vzhodna indijska obramba|Črni igra ...g6 proti d4 in Sf3 ter pusti izbiro odprto.|Izberi c4, g3 ali Lf4.|Preidi v kraljevo indijsko ali Grünfelda.
+Döry Defense|Döryjeva obramba|Črni skakača zgodaj postavi na e4.|Preženi ga s Sbd2 ali Ld3.|Podpri ga s ...f5 ali ...d5.
+Duras Gambit|Durasov gambit|Črni žrtvuje kmeta f. Zelo tvegano.|Vzemi in izkoristi oslabljenega kralja.|Hiter razvoj in odprta linija f.
+Dresden Opening|Dresdenska otvoritev|Beli igra c4 po skakačih in vzame nadzor nad d5.|Pritisni na d5 in igraj f4.|Zasedi d4.
+Creepy Crawly Formation|Plazeča postavitev|Beli igra a3 in h3 ter izgubi dve potezi.|Preidi v običajno igro.|Vzemi celo sredino.
+Formation|Postavitev brez teorije|Skupna oznaka za nenavadne postavitve z robnimi kmeti.|Vrni se v sredino.|Vzemi sredino.
+Canard Opening|Racja otvoritev|Beli združi d4 in f4, zato je polje e4 oslabljeno.|Igraj kamniti zid.|Zasedi e4 in razvij lovca c8.
+Bongcloud Attack|Bongcloud|Beli drugo potezo igra s kraljem in izgubi rokado. Je šala z interneta.|Skrij kralja in upaj.|Razvij se in odpri sredino.
+Basque Opening|Baskovska otvoritev|Beli po d4 igra b3 in lovca usmeri na b2.|Lb2, e3 in skok na e5.|Vzemi sredino z ...d5 ali pripravi ...g6.
+Barnes Defense|Barnesova obramba|Črni z ...f6 oslabi kralja in vzame skakaču polje.|Zgradi sredino in napadi po diagonali c4–g8.|Popravi razvoj.
+Australian Defense|Avstralska obramba|Črni skakača postavi na a6.|Vzemi sredino.|Udari z ...c5.
+Amsterdam Attack|Amsterdamski napad|Beli združi e3, c4 in b3 ter sredino napada od daleč.|Lb2 in pritisk na e5.|Vzemi prostor v sredini in se razvij.
