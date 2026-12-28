@@ -5,6 +5,7 @@ import { puzzle, mistake, opening, helpHtml } from './exercise.js';
 import { today, PARTS, pickPuzzles, lessonOrder, weakThemes } from './session.js';
 import { fetchGames, fromPgn, monthUrl, parse, findErrors, TYPES } from './games.js';
 import { analyse } from './engine.js';
+import { train } from './train.js';
 import { describe } from './comment.js';
 import { makeBoard } from './board.js';
 import { $, esc, sl, dayKey, addDays, plural, numbered, evalText, evalNum, line, chance } from './util.js';
@@ -80,7 +81,17 @@ const FAMS = () => { const m = new Map(); for (const o of lib.o) { const f = fol
 let fams, query = '';
 const count = a => new Set(a.map(o => o[1])).size;
 const inFolder = f => lessons.filter(L => folder(L.opening.split(':')[0]) === f);
-const item = o => `<li><a href="#o/${o.i}"><b>${esc(variant(o) || slo(family(o)))}</b><span>${esc(numbered(o[2].split(' ')))}</span></a></li>`;
+/** Predelano: linija ima kartico ali je bila odigrana v treningu. */
+const isDone = id => !!(S.cards['l/' + id] || S.done?.[id]);
+const tick = id => isDone(id) ? '<i class="ok" role="img" aria-label="Predelano">✓</i>' : '<i class="ok"></i>';
+/** Vrstica samo z imenom; ponovljena imena dobijo zaporedno številko. */
+function names(os, group = '') {
+  const seen = {};
+  return `<ul class="names">${os.map(o => {
+    let t = variant(o) || slo(family(o)); if (group && t.startsWith(group)) t = t.slice(group.length).replace(/^,\s*/, '') || 'Osnovna';
+    const n = seen[t] = (seen[t] || 0) + 1; return `<li><a href="#o/${o.i}">${tick('o/' + o.i)}${esc(t)}${n > 1 ? ` (${n})` : ''}</a></li>`;
+  }).join('')}</ul>`;
+}
 const lineCount = n => plural(n, 'vodena linija', 'vodeni liniji', 'vodene linije', 'vodenih linij');
 function viewOpenings() {
   fams ||= FAMS();
@@ -100,7 +111,7 @@ function list() {
     <ul class="list">${fams.map(([f, a]) => `<li><a href="#f/${encodeURIComponent(f)}"><b>${esc(folderName(f))}</b><span>${esc(f)}, ${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}</span></a></li>`).join('')}</ul>`;
 }
 function card([f, a]) {
-  const ls = inFolder(f), n = ls.reduce((s, L) => s + L.lines.length, 0), k = ls.reduce((s, L) => s + L.lines.filter((_, i) => S.cards[`l/${L.id}/${i}`]).length, 0);
+  const ls = inFolder(f), n = ls.reduce((s, L) => s + L.lines.length, 0), k = ls.reduce((s, L) => s + L.lines.filter((_, i) => isDone(`${L.id}/${i}`)).length, 0);
   return `<li><a href="#f/${encodeURIComponent(f)}"><b>${esc(folderName(f))}</b><span>${n ? `${lineCount(n)}, ${k} predelanih, ` : ''}${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}</span></a></li>`;
 }
 const ideas = f => { const [, i, w, b] = lib.f[f]; return `<section class="idea"><p class="lead">${esc(i)}</p><dl><div><dt>Načrt belega</dt><dd>${esc(w)}</dd></div><div><dt>Načrt črnega</dt><dd>${esc(b)}</dd></div></dl></section>`; };
@@ -111,26 +122,21 @@ function viewFamily(f, open) {
   for (const o of a) { const g = (family(o) === f ? '' : slo(family(o))) || variant(o).split(',')[0]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); }
   const gs = [...groups].sort((x, y) => !y[0] - !x[0] || y[1].length - x[1].length);
   swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(folderName(f))}</h1><p class="sub">${esc(f)}</p>${ideas(subs[0])}
-    <a class="btn primary wide" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj na deski</a>
+    <div class="modes"><a class="btn primary" href="#treniraj/${encodeURIComponent(f)}">Treniraj</a><a class="btn" href="#raziskuj/${encodeURIComponent(f)}">Raziskuj</a></div><p class="sub">Pri treningu nasprotnik igra naključno varianto te otvoritve, ti pa iščeš prave poteze.</p>
     ${ls.length ? `<h2>Vodene linije</h2>${ls.map(L => lessonBlock(L, open ? L.id === open : L === ls[0])).join('')}` : ''}
-    <h2>Vse variante</h2><p class="sub">${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}. Dotakni se katere koli in te popeljem skoznjo.</p>
-    ${gs.map(([g, os]) => os.length === 1 || !g ? `<ul class="list">${os.map(item).join('')}</ul>` : `<details class="grp" ${gs.length < 3 ? 'open' : ''}><summary><b>${esc(g)}</b> <span class="sub">${os.length}</span></summary><ul class="list">${os.map(item).join('')}</ul></details>`).join('')}
+    <h2>Vse variante</h2><p class="sub">${plural(count(a), 'varianta', 'varianti', 'variante', 'variant')}. ✓ pomeni, da si jo že naredil.</p>
+    ${names(gs.filter(([g, os]) => os.length === 1 || !g).flatMap(x => x[1]))}${gs.filter(([g, os]) => os.length > 1 && g).map(([g, os]) => `<details class="grp" ${gs.length < 3 ? 'open' : ''}><summary><b>${esc(g)}</b> <span class="sub">${os.filter(o => isDone('o/' + o.i)).length}/${os.length}</span></summary>${names(os, g)}</details>`).join('')}
     ${subs.slice(1).map(s => `<details><summary><b>${esc(slo(s))}: ideja</b></summary>${ideas(s)}</details>`).join('')}${srcOf(subs[0])}${mark(subs[0], status(subs[0]) + ' Poteze variant so iz zbirke Lichess.')}`);
-  wireLessons(ls); wireFlag();
+  wireFlag();
   if (open) document.getElementById('L-' + open)?.scrollIntoView();
 }
 function lessonBlock(L, open) {
-  const k = L.lines.filter((_, i) => S.cards[`l/${L.id}/${i}`]).length;
+  const k = L.lines.filter((_, i) => isDone(`${L.id}/${i}`)).length;
   return `<details class="lesson" id="L-${L.id}" ${open ? 'open' : ''}><summary><span><b>${esc(L.title)}</b><span class="sub">${L.side === 'w' ? 'Za belega' : 'Za črnega'}, ${k}/${L.lines.length} predelano</span></span></summary>
     <p class="lead">${esc(L.intro)}</p>${L.gambit ? '<p class="note">Gambit: nekatere poteze so po oceni računalnika slabše, a praktično nevarne.</p>' : ''}
     ${L.plan.length ? `<details class="help"><summary><b>Pomoč: ideje, napake in odgovori</b></summary>${helpHtml(L)}</details>` : ''}
-    <ul class="lines">${L.lines.map((l, i) => { const c = S.cards[`l/${L.id}/${i}`]?.card; return `<li><h3>${esc(l.title)}</h3>${l.goal ? `<p>${esc(l.goal)}</p>` : ''}<p class="trail">${esc(numbered(l.moves.map(m => m[0])))}</p>${c ? `<p class="sub">Naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}</p>` : ''}<div data-l="${L.id}/${i}">${modes().replace('<div class="modes">', `<div class="modes four"><a class="btn" href="#p/${L.id}/${i}">Predogled</a>`)}</div></li>`; }).join('')}</ul>
+    <ul class="names">${L.lines.map((l, i) => `<li><a href="#p/${L.id}/${i}">${tick(`${L.id}/${i}`)}${esc(l.title)}</a></li>`).join('')}</ul>
     <h3>Preberi in poglej več</h3><ul class="src">${L.src.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>${mark('l/' + L.id, 'Razlaga je osnutek. Poteze so preverjene s Stockfishem.')}</details>`;
-}
-function wireLessons(ls) {
-  view.querySelectorAll('[data-l]').forEach(d => d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-    const id = d.dataset.l.split('/')[0], L = ls.find(x => x.id === id); play(d.dataset.l, b.dataset.m, undefined, () => viewFamily(L.opening.split(':')[0], id));
-  }));
 }
 function viewLesson(id) { const L = lessons.find(x => x.id === id); return L ? viewFamily(L.opening.split(':')[0], id) : viewOpenings(); }
 const book = u => `https://en.wikibooks.org/wiki/${u.split('/').map(x => encodeURIComponent(x.replace(/ /g, '_'))).join('/')}`;
@@ -153,7 +159,7 @@ function viewOpening(i, side) {
   const o = lib.o[i]; if (!o) return viewOpenings();
   const id = 'o/' + i, sans = o[2].split(' '), f = family(o); side ||= sans.length % 2 ? 'w' : 'b';
   swap(`<a class="back" href="#f/${encodeURIComponent(folder(f))}">${esc(folderName(folder(f)))}</a><h1>${esc(variant(o) || slo(f))}</h1><p class="sub">${esc(o[1])} (${esc(o[0])})</p>
-    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel"><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}<div id="exp"></div></div></section>
+    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel"><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}${isDone(id) ? '<p class="sub">✓ To varianto si že naredil.</p>' : ''}<a class="btn wide" href="#treniraj/o/${i}">Treniraj od tu naprej</a><div id="exp"></div></div></section>
     <h2>Ideja otvoritve</h2>${ideas(f)}${o[5] ? `<p><a href="${esc(book(o[5]))}" target="_blank" rel="noopener">Preberi več o tej varianti (v angleščini)</a></p>` : srcOf(f)}${mark(id, 'Ideja velja za celo družino. ' + status(f) + ' Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`);
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, side, () => viewOpening(i, side)));
   view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => viewOpening(i, b.dataset.side));
@@ -163,7 +169,7 @@ const VERDICT = [[3, 'Dobra poteza', 'good'], [8, 'Igralna poteza', 'good'], [13
 /** Prosto raziskovanje: po vsaki potezi razlaga, sodba in dobri odgovori. */
 function explorer(host, out, sans, side, o = {}) {
   let cur = [...sans], ahead = o.ahead || [], alive = true, auto = false, turn = 0; const seen = new Map();
-  const bd = makeBoard(host, { fen: undefined, side, onMove: m => push(m.san) });
+  const bd = makeBoard(host, { fen: undefined, side, onMove: m => push(m.san), bar: true });
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   const evalAt = (fen, id) => { if (seen.has(fen)) return Promise.resolve(seen.get(fen)); return analyse(fen, 260000, true, 3, () => alive && id === turn).catch(() => undefined).then(r => { if (r) seen.set(fen, r); return r; }); };
   const why = (fen, san) => lessonMoves(fen)[san]?.t || describe(fen, san);
@@ -216,7 +222,7 @@ function explorer(host, out, sans, side, o = {}) {
       else {
         const tops = now.top.filter(t => chance(now.cp) - chance(t.cp) <= 8).map(t => [toSan(fen, t.pv[0]), t.cp * w, 0]);
         for (const [s, k] of Object.entries(known)) if (k.mine && !tops.some(t => t[0] === s)) tops.push([s, null, 1]);
-        box.innerHTML = `<p class="sub">${evalNum(now.cp * w)} ${evalText(now.cp * w)}</p><ul class="best">${tops.map(([s, cp, g]) => `<li><button class="row" data-s="${esc(s)}"><b>${esc(sl(s))}</b> <i>${cp === null ? 'iz lekcije' : evalNum(cp)}</i><span>${esc(why(fen, s))}${pop.has(s) ? ` Igra jo ${pop.get(s)[0]} % igralcev.` : ''}</span></button></li>`).join('')}</ul>`;
+        box.innerHTML = `<p class="sub">Stockfish: ${evalNum(now.cp * w)} ${evalText(now.cp * w)}</p><ul class="best">${tops.map(([s, cp, g]) => `<li><button class="row" data-s="${esc(s)}"><b>${esc(sl(s))}</b> <i>${cp === null ? 'iz lekcije' : evalNum(cp)}</i><span>${esc(why(fen, s))}${pop.has(s) ? ` Igra jo ${pop.get(s)[0]} % igralcev.` : ''}</span></button></li>`).join('')}</ul>`;
         box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => push(b.dataset.s));
       }
     }
@@ -237,14 +243,33 @@ function explorer(host, out, sans, side, o = {}) {
   }
   draw(); return () => { alive = false; removeEventListener('keydown', keys); bd.destroy(); };
 }
+let trainSide = {};
+const baseOf = a => a.reduce((m, o) => o[2].length < m.length ? o[2] : m, a[0][2]).split(' ');
+/** #treniraj/<mapa> ali #treniraj/o/<varianta> */
+function viewTrain(arg) {
+  fams ||= FAMS(); const o = /^o\/\d+$/.test(arg) ? lib.o[+arg.slice(2)] : null, f = o ? folder(family(o)) : arg, a = fams.find(x => x[0] === f)?.[1]; if (!a) return viewOpenings();
+  const base = o ? o[2].split(' ') : baseOf(a), side = trainSide[f] ||= inFolder(f)[0]?.side || (base.length % 2 ? 'w' : 'b');
+  stop?.(); stop = null;
+  swap(`<a class="back" href="${o ? '#o/' + o.i : '#f/' + encodeURIComponent(f)}">${esc(o ? variant(o) || slo(family(o)) : folderName(f))}</a><div class="seg"><button data-side="w" aria-pressed="${side === 'w'}">Igram belega</button><button data-side="b" aria-pressed="${side === 'b'}">Igram črnega</button></div><div id="tr"></div>`);
+  view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { trainSide[f] = b.dataset.side; viewTrain(arg); });
+  stop = train($('#tr'), { f, base, side, title: o ? variant(o) || slo(family(o)) : folderName(f), again: () => viewTrain(arg) });
+}
+function viewMoves(arg) {
+  const [side, m = ''] = arg.split('/'), sans = m.split('_').filter(Boolean); try { line(sans); } catch { return viewOpenings(); }
+  swap(`<button class="link back" id="bk">Nazaj</button><h1>Tvoja partija</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`); $('#bk').onclick = () => history.back();
+  stop = explorer($('.boardwrap'), $('#exp'), [], side === 'b' ? 'b' : 'w', { ahead: sans });
+}
 /** Predogled vodene linije: puščici samo listata poteze, nič se ne beleži. */
 function viewPreview(id) {
   const G = getLine(id); if (!G) return viewOpenings();
-  swap(`<a class="back" href="#l/${G.L.id}">${esc(G.L.title)}</a><h1>${esc(G.L.lines[+id.split('/')[1]].title)}</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`);
+  const l = G.L.lines[+id.split('/')[1]], c = S.cards['l/' + id]?.card;
+  swap(`<a class="back" href="#l/${G.L.id}">${esc(G.L.title)}</a><h1>${esc(l.title)}</h1>${l.goal ? `<p>${esc(l.goal)}</p>` : ''}${isDone(id) ? `<p class="sub">✓ Predelano${c ? `, naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}` : ''}</p>` : ''}
+    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel">${modes()}<div id="exp"></div></div></section>`);
+  view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, undefined, () => viewPreview(id)));
   stop = explorer($('.boardwrap'), $('#exp'), [], G.side, { fam: G.L.opening.split(':')[0], ahead: G.steps.map(s => s.san) });
 }
 function viewExplore(f) {
-  fams ||= FAMS(); const a = f && fams.find(x => x[0] === f)?.[1], base = a ? a.reduce((m, o) => o[2].length < m.length ? o[2] : m, a[0][2]).split(' ') : [];
+  fams ||= FAMS(); const a = f && fams.find(x => x[0] === f)?.[1], base = a ? baseOf(a) : [];
   swap(`<a class="back" href="${a ? '#f/' + encodeURIComponent(f) : '#otvoritve'}">${a ? esc(folderName(f)) : 'Otvoritve'}</a><h1>Raziskuj</h1><section class="ex"><div><div class="boardwrap"></div></div><div class="panel" id="exp"></div></section>`);
   const L = a && inFolder(f)[0]; stop = explorer($('.boardwrap'), $('#exp'), base, L ? L.side : base.length % 2 || !a ? 'w' : 'b', { fam: a && family(a[0]) });
 }
@@ -343,8 +368,8 @@ const NAV = [['danes', 'Danes'], ['uganke', 'Uganke'], ['otvoritve', 'Otvoritve'
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'danes', [a, ...r] = h.split('/'), arg = r.join('/');
   if (a === 'vadba') { if (!view.querySelector('.ex')) { runSession(); } nav('danes'); return; }
-  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', g: 'partije' }[a] || a);
-  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
+  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', poteze: 'otvoritve', g: 'partije' }[a] || a);
+  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), treniraj: () => viewTrain(arg), poteze: () => viewMoves(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
 }
 function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}>${t}</a>`).join(''); }
 

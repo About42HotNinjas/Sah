@@ -3,10 +3,10 @@ import { makeBoard } from './board.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
 import { TYPES } from './games.js';
-import { esc, sl, chance, numbered } from './util.js';
-import { slo, lib } from './data.js';
+import { esc, sl, chance, numbered, evalNum } from './util.js';
+import { slo, lib, lessonMoves } from './data.js';
 
-function sheet(html) {
+export function sheet(html) {
   const d = document.createElement('dialog'); d.className = 'sheet'; d.innerHTML = `<div class="help">${html}</div><button class="primary">Nazaj na desko</button>`;
   d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
@@ -15,7 +15,7 @@ const uciOf = m => m.from + m.to + (m.promotion || '');
 const THEME = { fork: 'vilice', pin: 'vezava', skewer: 'nabodalo', discoveredAttack: 'odkriti napad', hangingPiece: 'nebranjena figura', trappedPiece: 'ujeta figura', deflection: 'odvračanje', attraction: 'privabljanje', backRankMate: 'mat na zadnji vrsti', sacrifice: 'žrtev', defensiveMove: 'obrambna poteza', quietMove: 'tiha poteza', intermezzo: 'vmesna poteza', promotion: 'promocija', advancedPawn: 'napredovani kmet', mateIn1: 'mat v 1', mateIn2: 'mat v 2', mateIn3: 'mat v 3', kingsideAttack: 'napad na kraljevem krilu', exposedKing: 'odprt kralj', rookEndgame: 'trdnjavska končnica', pawnEndgame: 'kmečka končnica', bishopEndgame: 'lovska končnica', knightEndgame: 'skakaška končnica', queenEndgame: 'damska končnica', capturingDefender: 'odstranitev branilca', clearance: 'sprostitev polja', xRayAttack: 'rentgenski napad', zugzwang: 'nujnica', equality: 'reševanje remija' };
 export const themeName = t => THEME[t] || t;
 
-function frame(host, { title, sub }) {
+export function frame(host, { title, sub }) {
   host.innerHTML = `<section class="ex"><div class="boardwrap"></div><div class="panel">
     <h2>${esc(title)}</h2><p class="sub">${esc(sub || '')}</p><div class="msg" aria-live="polite"></div><div class="acts"></div></div></section>`;
   const q = s => host.querySelector(s);
@@ -91,6 +91,21 @@ export function mistake(host, e, g, done, label = 'Iz tvoje partije') {
   return () => { over = true; bd.destroy(); };
 }
 
+/** Konec otvoritve: do tri priporočene naslednje poteze in najboljši odgovor nanje. Dotik pokaže puščico. */
+export async function recommend(box, bd, side) {
+  if (!box) return; const fen = bd.chess.fen(); if (bd.chess.isGameOver()) return box.remove();
+  const mine = bd.chess.turn() === side, sign = bd.chess.turn() === 'w' ? 1 : -1;
+  box.innerHTML = `<h3>Priporočeno nadaljevanje</h3><p class="sub">Računam …</p>`;
+  const r = await analyse(fen, 300000, true, 3, () => box.isConnected).catch(() => null); if (!box.isConnected) return;
+  if (!r) return void (box.lastChild.textContent = 'Stockfish zdaj ni na voljo.');
+  const rows = r.top.filter(t => chance(r.cp) - chance(t.cp) <= 6).map(t => {
+    const c = new Chess(fen), go = u => u && c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san, s = go(t.pv[0]), re = go(t.pv[1]);
+    return `<li><button class="row" data-u="${t.pv[0]}"><b>${esc(sl(s))}</b> <i>${evalNum(t.cp * sign)}</i><span>${esc(lessonMoves(fen)[s]?.t || describe(fen, s))}${re ? ` ${mine ? 'Nato nasprotnik' : 'Ti odgovoriš'} ${esc(sl(re))}.` : ''}</span></button></li>`;
+  });
+  box.innerHTML = `<h3>${mine ? 'Priporočene naslednje poteze' : 'Na potezi je nasprotnik. Pričakuj'}</h3><ul class="best">${rows.join('')}</ul>`;
+  box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { bd.arrow(b.dataset.u); toBoard(); }); bd.arrow(r.pv[0]);
+}
+const toBoard = () => document.querySelector('.boardwrap')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 /** Linija otvoritve. mode: 'read' (razloži), 'guide' (vodi me), 'test' (preveri me). */
 /** Pomoč lekcije: načrti, napake in odgovori na vprašanja. */
 export function helpHtml(L) {
@@ -101,14 +116,14 @@ export function opening(host, L, mode, done) {
   const N = L.steps.length, note = k => L.notes?.[k] || describe(L.steps[k].before, L.steps[k].san);
   const f = frame(host, { title: L.title, sub: { read: 'Razlaga poteze za potezo', guide: `Vodi me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}`, test: `Preveri me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}` }[mode] });
   const sans = L.steps.map(s => s.san), start = L.steps[0].before; let i = 0, errs = 0, miss = 0, hint = false, over = false;
-  const bd = makeBoard(f.board, { fen: start, side: L.side, onMove: tried });
+  const bd = makeBoard(f.board, { fen: start, side: L.side, onMove: tried, bar: true });
   const last = k => k ? { from: L.steps[k - 1].uci.slice(0, 2), to: L.steps[k - 1].uci.slice(2, 4) } : undefined;
   const at = k => k ? L.steps[k - 1].fen : start;
   const trail = () => `<p class="trail">${esc(numbered(sans, i)) || 'Začetni položaj'}</p>`;
   if (mode === 'read') {
     const go = k => {
       i = Math.max(0, Math.min(N, k)); bd.set(at(i), last(i));
-      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : `${L.goal ? esc(L.goal) + ' ' : ''}Klikni Naprej in preberi, čemu služi vsaka poteza.`}</p>`);
+      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : `${L.goal ? esc(L.goal) + ' ' : ''}Klikni Naprej in preberi, čemu služi vsaka poteza.`}</p>${i === N ? '<div class="rec"></div>' : ''}`); if (i === N) recommend(host.querySelector('.rec'), bd, L.side);
       f.acts([['Nazaj', () => go(i - 1)], i < N ? ['Naprej', () => go(i + 1), true] : ['Zdaj igraj sam', () => done({ ok: true, read: true }), true]]);
     };
     go(0); return () => bd.destroy();
@@ -141,7 +156,7 @@ export function opening(host, L, mode, done) {
   }
   function finish(extra = '') {
     over = true; bd.allow(null);
-    f.msg(`${trail()}${extra}<p><b>${errs ? `Konec linije. Napačnih poskusov: ${errs}.` : 'Celo linijo si odigral brez napake!'}</b></p>`, errs ? '' : 'good');
+    f.msg(`${trail()}${extra}<p><b>${errs ? `Konec linije. Napačnih poskusov: ${errs}.` : 'Celo linijo si odigral brez napake!'}</b></p><div class="rec"></div>`, errs ? '' : 'good'); recommend(host.querySelector('.rec'), bd, L.side);
     f.acts([['Naprej', () => done({ ok: errs === 0 || (mode === 'guide' && errs < 3), hint: hint || errs > 0 }), true]]);
   }
   next(); return () => { over = true; bd.destroy(); };

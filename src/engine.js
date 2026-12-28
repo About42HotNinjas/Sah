@@ -1,6 +1,7 @@
 /** Tanek ovoj okoli Stockfisha v ločeni niti. Zahteve tečejo ena za drugo; nujne gredo naprej. */
 let w, queue = [], cur = null, ready, dog, multi = 1;
-const LIMIT = 40000;
+const LIMIT = 40000, cache = new Map();
+const cached = j => { const r = cache.get(j.fen); return r && r.nodes >= j.nodes && r.lines >= j.multi ? r.value : null; };
 /** Če motor obstane, ga zaženemo znova in isto zahtevo poskusimo še enkrat. */
 function revive() {
   const c = cur; cur = null; w?.terminate(); ready = null;
@@ -24,7 +25,9 @@ function start() {
           cur.top[k - 1] = r; if (k === 1) cur.last = r;
         }
       } else if (cur && s.startsWith('bestmove')) {
-        clearTimeout(dog); const c = cur; cur = null; c.ok(c.last ? { ...c.last, best: s.split(' ')[1], top: c.top.filter(Boolean) } : null); pump();
+        clearTimeout(dog); const c = cur, value = c.last ? { ...c.last, best: s.split(' ')[1], top: c.top.filter(Boolean) } : null; cur = null;
+        if (value) { cache.delete(c.fen); cache.set(c.fen, { value, nodes: c.nodes, lines: c.multi }); if (cache.size > 400) cache.delete(cache.keys().next().value); }
+        c.ok(value); pump();
       }
     };
     w.postMessage('uci');
@@ -32,8 +35,9 @@ function start() {
   return ready;
 }
 function pump() {
-  while (queue.length && queue[0].alive && !queue[0].alive()) queue.shift().ok(null);
-  if (cur || !queue.length) return;
+  if (cur) return;
+  for (; queue.length; queue.shift()) { const j = queue[0], hit = cached(j); if (hit) j.ok(hit); else if (j.alive && !j.alive()) j.ok(null); else break; }
+  if (!queue.length) return;
   cur = queue.shift(); cur.top = []; clearTimeout(dog); dog = setTimeout(revive, LIMIT);
   if (cur.multi !== multi) w.postMessage('setoption name MultiPV value ' + (multi = cur.multi));
   w.postMessage('position fen ' + cur.fen); w.postMessage('go nodes ' + cur.nodes);

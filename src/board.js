@@ -1,11 +1,14 @@
 import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
+import { analyse } from './engine.js';
+import { chance, evalNum, evalText } from './util.js';
 
 const PROMO = [['q', 'Dama'], ['n', 'Skakač'], ['r', 'Trdnjava'], ['b', 'Lovec']];
 /** Deska. onMove(potezaVChessJs) dobi šele dovoljeno potezo; deska ostane v novem položaju do set(). */
-export function makeBoard(host, { fen, side = 'w', onMove }) {
+export function makeBoard(host, { fen, side = 'w', onMove, bar = false }) {
   host.innerHTML = '<div class="cg"></div>';
-  const el = host.firstChild, col = s => s === 'w' ? 'white' : 'black';
+  const meter = bar ? evalBar(host) : null;
+  const el = host.querySelector('.cg'), col = s => s === 'w' ? 'white' : 'black';
   let chess = new Chess(fen), free = null;
   const dests = () => { const d = new Map(); for (const m of chess.moves({ verbose: true })) d.set(m.from, [...(d.get(m.from) || []), m.to]); return d; };
   const can = () => free === 'both' || free === chess.turn();
@@ -27,6 +30,7 @@ export function makeBoard(host, { fen, side = 'w', onMove }) {
     });
   }
   function sync(m) {
+    meter?.show(chess);
     cg.set({ fen: chess.fen(), turnColor: col(chess.turn()), check: chess.inCheck(), lastMove: m ? [m.from, m.to] : undefined,
       movable: { color: can() ? col(chess.turn()) : undefined, dests: can() ? dests() : new Map() } });
   }
@@ -41,7 +45,26 @@ export function makeBoard(host, { fen, side = 'w', onMove }) {
     },
     arrow(uci, brush = 'green') { cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []); },
     mark(sq) { cg.setAutoShapes([{ orig: sq, brush: 'blue' }]); },
-    flip(s) { cg.set({ orientation: col(s) }); }, destroy() { cg.destroy(); },
+    flip(s) { cg.set({ orientation: col(s) }); meter?.side(s); }, destroy() { meter?.stop(); cg.destroy(); },
   };
-  sync(); return api;
+  meter?.side(side); sync(); return api;
+}
+
+/** Vrstica ob deski: Stockfishova ocena trenutnega položaja, beli del je delež belega. */
+function evalBar(host) {
+  host.classList.add('hasbar');
+  const el = document.createElement('div'); el.className = 'evalbar'; el.innerHTML = '<i></i><b></b>'; el.setAttribute('role', 'img'); host.prepend(el);
+  let now = '', timer;
+  const put = cp => { el.firstChild.style.height = Math.max(3, Math.min(97, chance(cp))) + '%'; el.lastChild.textContent = evalNum(cp).replace(/^[+−]/, ''); el.classList.toggle('black', cp < 0); el.setAttribute('aria-label', `Stockfish: ${evalNum(cp)} ${evalText(cp)}`); el.classList.remove('wait'); };
+  return {
+    side(s) { el.classList.toggle('flip', s === 'b'); },
+    show(chess) {
+      const fen = chess.fen(); if (fen === now) return; now = fen; clearTimeout(timer);
+      if (chess.isCheckmate()) return put(chess.turn() === 'w' ? -3000 : 3000);
+      if (chess.isGameOver()) return put(0);
+      el.classList.add('wait');
+      timer = setTimeout(async () => { const w = fen.split(' ')[1] === 'w' ? 1 : -1, r = await analyse(fen, 150000, false, 1, () => now === fen).catch(() => null); if (r && now === fen) put(r.cp * w); }, 200);
+    },
+    stop() { now = ''; clearTimeout(timer); },
+  };
 }
