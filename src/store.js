@@ -2,7 +2,7 @@ import { fsrs, createEmptyCard, Rating, TypeConvert } from 'ts-fsrs';
 import { dayKey, addDays, gameId } from './util.js';
 
 const F = fsrs({ enable_short_term: false, enable_fuzz: true, request_retention: 0.88, maximum_interval: 365 });
-const fresh = () => ({ v: 1, user: '', rating: 1600, tries: 0, minutes: 20, cards: {}, seen: {}, days: {}, games: {}, flags: [], lines: {}, session: null, lastBackup: null, auto: true });
+const fresh = () => ({ v: 1, user: '', rating: 1600, tries: 0, minutes: 20, cards: {}, seen: {}, days: {}, games: {}, flags: [], lines: {}, session: null, lastBackup: null, auto: true, best: true });
 export let S = fresh();
 let db, timer;
 

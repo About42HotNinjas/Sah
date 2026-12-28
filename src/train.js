@@ -28,7 +28,7 @@ export function train(host, { f, base, side, title, again }) {
   const missed = (S.miss ||= {})[f] ||= [];
   let cur = [...base], over = false, turn = 0, target = null, mine = 0, first = 0, tried = 0, level = 0, evals = new Map(), busy = true;
   let log0 = [], logged = false;
-  const bd = makeBoard(ui.board, { fen: START, side, onMove: move, bar: true });
+  const bd = makeBoard(ui.board, { fen: START, side, onMove: move, bar: true, path: () => cur });
   const fen = () => bd.chess.fen();
   const evalAt = p => { if (!evals.has(p)) evals.set(p, analyse(p, 260000, true, 3, () => !over).catch(() => null).then(r => { if (!r) evals.delete(p); return r; })); return evals.get(p); };
   const san = (p, u) => new Chess(p).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san;
@@ -80,13 +80,13 @@ export function train(host, { f, base, side, title, again }) {
   }
   function ask(html, cls = '') {
     ui.msg(`${trail()}${html}<p class="ask">Poišči dobro potezo.</p>`, cls);
-    const help = async () => {
+    const help = async full => {
       const p = fen(), id = turn, e = await evalAt(p); if (over || id !== turn || p !== fen()) return;
-      const s = bestAt(p, e); if (!s) return; level++; if (!tried) miss(p); tried++;
-      const m = new Chess(p).move(s); if (level === 2) bd.mark(m.from); if (level > 2) bd.arrow(m.from + m.to);
-      ui.msg(`${trail()}<p>Ideja: ${esc(why(p, s))}</p>${level > 2 ? `<p>Poteza: <b>${esc(sl(s))}</b></p>` : level === 2 ? '<p>Premakni označeno figuro.</p>' : ''}<p class="ask">Tvoja poteza.</p>`); buttons();
+      const s = bestAt(p, e); if (!s) return; if (!full) level++; if (!tried) miss(p); tried++;
+      const m = new Chess(p).move(s); if (full) bd.arrow(m.from + m.to); else if (level === 2) bd.mark(m.from);
+      ui.msg(`${trail()}<p>${full ? `Pravilno: <b>${esc(sl(s))}</b>.` : 'Ideja:'} ${esc(why(p, s))}</p>${!full && level === 2 ? '<p>Premakni označeno figuro.</p>' : ''}<p class="ask">Tvoja poteza.</p>`); buttons();
     };
-    const buttons = () => { const L = lessonsIn(f).find(x => x.side === side); ui.acts([...(level < 3 ? [[['Namig', 'Kaj naj premaknem?', 'Pokaži potezo'][level], help]] : []), ...(L ? [['Pomoč', () => sheet(helpHtml(L))]] : []), ['Končaj', () => finish('')]]); };
+    const buttons = () => { const L = lessonsIn(f).find(x => x.side === side); ui.acts([...(level < 2 ? [[['Namig', 'Kaj naj premaknem?'][level], () => help(false)]] : []), ['Pravilno', () => help(true)], ...(L ? [['Pomoč', () => sheet(helpHtml(L))]] : []), ['Končaj', () => finish('')]]); };
     buttons();
   }
   /** Najprej poteza iz lekcije, ki še vodi po izbrani varianti, sicer najboljša po motorju. */

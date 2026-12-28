@@ -180,7 +180,7 @@ const VERDICT = [[3, 'Dobra poteza', 'good'], [8, 'Igralna poteza', 'good'], [13
 /** Prosto raziskovanje: po vsaki potezi razlaga, sodba in dobri odgovori. */
 function explorer(host, out, sans, side, o = {}) {
   let cur = [...sans], ahead = o.ahead || [], alive = true, turn = 0; const seen = new Map();
-  const bd = makeBoard(host, { fen: undefined, side, onMove: m => push(m.san), bar: true });
+  const bd = makeBoard(host, { fen: undefined, side, onMove: m => push(m.san), bar: true, path: () => cur });
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   const evalAt = (fen, id) => { if (seen.has(fen)) return Promise.resolve(seen.get(fen)); return analyse(fen, 260000, true, 3, () => alive && id === turn).catch(() => undefined).then(r => { if (r) seen.set(fen, r); return r; }); };
   const why = (fen, san) => lessonMoves(fen)[san]?.t || describe(fen, san);
@@ -206,7 +206,7 @@ function explorer(host, out, sans, side, o = {}) {
     const r = replies(fen), nm = nameOf(cur), pop = new Map(r.moves.map(([s, p, pt]) => [s, [p, pt]])), known = lessonMoves(fen);
     first.disabled = prevB.disabled = !cur.length; lastB.disabled = !ahead.length; nextB.disabled = bd.chess.isGameOver();
     const fam = nm ? family(nm) : o.fam, over = bd.chess.isGameOver();
-    out.innerHTML = `<p class="name">${nm ? `<a href="#o/${nm.i}"><b>${esc(slo(family(nm)))}</b>${variant(nm) ? ', ' + esc(variant(nm)) : ''}</a>` : 'Odigraj potezo za katero koli stran.'}</p>
+    out.innerHTML = `${nm ? `<p class="sub"><a href="#o/${nm.i}">Odpri stran te variante</a></p>` : ''}
       <p class="trail">${esc(numbered(cur)) || 'Začetni položaj'}${ahead.length ? ` <span class="ahead">${esc(numbered([...cur, ...ahead]).split(' ').slice(numbered(cur).split(' ').filter(Boolean).length).join(' '))}</span>` : ''}</p>
       ${prior}${x ? `<div class="msg" id="mv" aria-live="polite"><p><b>${esc(numbered(cur).split(' ').at(-1))}</b> <span id="vd"></span></p><p>${esc(why(x.before, x.san))}</p><div id="more"></div>${les ? `<p class="sub">Iz lekcije <a href="#l/${les.L.id}">${esc(les.L.title)}: ${esc(les.title)}</a></p>` : ''}</div>` : ''}
       ${over ? `<p><b>${bd.chess.isCheckmate() ? 'Mat.' : 'Remi.'}</b></p>` : `<h2>Dobri odgovori ${w ? 'belega' : 'črnega'}</h2><div id="best"><p class="sub">Računam …</p></div>`}

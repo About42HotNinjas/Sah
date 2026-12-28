@@ -73,3 +73,5 @@ nav a{padding:11px 2px 10px;font-size:13px}
 .ex{gap:8px}.boardwrap{max-width:min(100%,calc(100dvh - 270px),620px)}.check{min-height:38px}.nums dd{font-size:25px}
 }
 .acts .go{font-size:22px;line-height:1}
+.info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;margin-top:6px}.oname{margin:0;font-weight:650;flex:1 1 180px}.oname span{color:var(--mut);font-weight:500;font-size:.88em}.sf{flex:0 0 auto;font-weight:500;color:var(--mut)}.sf b{color:var(--ink)}.sf[aria-pressed=true]{border-color:#e68f00}@media(max-width:819px){.oname{font-size:14px}.sf{min-height:32px;font-size:13px;padding:2px 10px}}
+.sf{gap:5px}

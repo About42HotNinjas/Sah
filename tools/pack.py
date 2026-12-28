@@ -23,3 +23,13 @@ for r in O:
     if u: r.append(u)
 json.dump({'o': O, 'f': F}, open(D + '/lib.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(len(O), 'vnosov,', sum(len(r) > 5 for r in O), 'z lastno stranjo;', len(F), 'družin,', sum(bool(v[4]) for v in F.values()), 'primerjanih; brez vira:', [f for f, v in F.items() if not v[4]])
+
+# Ime po položaju: velja tudi, če poteze pridejo v drugem vrstnem redu.
+import chess
+P = {}
+for i, r in enumerate(O):
+    b = chess.Board()
+    for m in r[2].split(): b.push_san(m)
+    P.setdefault(' '.join(b.fen(en_passant='legal').split()[:4]), i)
+json.dump(P, open(D + '/names.json', 'w'), separators=(',', ':'))
+print(len(P), 'poimenovanih položajev')

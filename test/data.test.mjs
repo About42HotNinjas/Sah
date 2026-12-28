@@ -31,3 +31,9 @@ test('trening: poteza iz lekcije ali skoraj enako dobra poteza velja', async () 
   const { verdict } = await import('../src/train.js');
   assert.deepEqual([[0, false], [5, false], [6, false], [8, false], [20, true]].map(([l, o]) => verdict(l, o)), ['good', 'good', 'ok', 'bad', 'good']);
 });
+
+test('ime otvoritve velja tudi pri drugem vrstnem redu potez', async () => {
+  const { useData, nameOf } = await import('../src/data.js'); useData({ lib, names: J('names') });
+  assert.equal(nameOf(['f4', 'd5', 'Nf3'])[1].split(':')[0], 'Bird Opening');
+  assert.match(nameOf(['d4', 'd5', 'c4', 'c6'])[1], /^Slav Defense/); assert.match(nameOf(['c4', 'c6', 'd4', 'd5'])[1], /^Slav Defense/);
+});

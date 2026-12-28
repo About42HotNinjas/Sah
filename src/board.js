@@ -1,13 +1,17 @@
 import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
 import { analyse } from './engine.js';
-import { chance, evalNum, evalText } from './util.js';
+import { S, save } from './store.js';
+import { nameOf, family, variant, slo } from './data.js';
+import { chance, evalNum, evalText, esc, sl } from './util.js';
 
 const PROMO = [['q', 'Dama'], ['n', 'Skakač'], ['r', 'Trdnjava'], ['b', 'Lovec']];
 /** Deska. onMove(potezaVChessJs) dobi šele dovoljeno potezo; deska ostane v novem položaju do set(). */
-export function makeBoard(host, { fen, side = 'w', onMove, bar = false }) {
+export function makeBoard(host, { fen, side = 'w', onMove, bar = false, path = null }) {
   host.innerHTML = '<div class="cg"></div>';
-  const meter = bar ? evalBar(host) : null;
+  let hints = [], best = [];
+  const paint = () => cg.setAutoShapes([...best, ...hints]);
+  const meter = bar ? evalBar(host, path, u => { best = u && el.offsetWidth ? [{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'yellow' }] : []; paint(); }) : null;
   const el = host.querySelector('.cg'), col = s => s === 'w' ? 'white' : 'black';
   let chess = new Chess(fen), free = null;
   const dests = () => { const d = new Map(); for (const m of chess.moves({ verbose: true })) d.set(m.from, [...(d.get(m.from) || []), m.to]); return d; };
@@ -38,32 +42,41 @@ export function makeBoard(host, { fen, side = 'w', onMove, bar = false }) {
     get chess() { return chess; },
     /** who: 'w' | 'b' | 'both' | null (kdo sme vleči) */
     allow(who) { free = who; sync(chess.history({ verbose: true }).at(-1) || api.last); },
-    set(f, last) { chess = new Chess(f); api.last = last; cg.setAutoShapes([]); sync(last); },
+    set(f, last) { chess = new Chess(f); api.last = last; hints = []; paint(); sync(last); },
     play(uciOrSan) {
       const m = /^[a-h][1-8][a-h][1-8]/.test(uciOrSan) ? chess.move({ from: uciOrSan.slice(0, 2), to: uciOrSan.slice(2, 4), promotion: uciOrSan[4] }) : chess.move(uciOrSan);
-      cg.setAutoShapes([]); sync(m); return m;
+      hints = []; paint(); sync(m); return m;
     },
-    arrow(uci, brush = 'green') { if (!el.offsetWidth) return; cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []); },
-    mark(sq) { cg.setAutoShapes([{ orig: sq, brush: 'blue' }]); },
+    arrow(uci, brush = 'green') { if (!el.offsetWidth) return; hints = uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []; paint(); },
+    mark(sq) { hints = [{ orig: sq, brush: 'blue' }]; paint(); },
     flip(s) { cg.set({ orientation: col(s) }); meter?.side(s); }, destroy() { meter?.stop(); cg.destroy(); },
   };
   meter?.side(side); sync(); return api;
 }
 
-/** Vrstica ob deski: Stockfishova ocena trenutnega položaja, beli del je delež belega. */
-function evalBar(host) {
+/** Pod desko: ime otvoritve po odigranih potezah in najboljša poteza Stockfisha, ki jo dotik skrije.
+ * Vrstica ob deski: Stockfishova ocena trenutnega položaja, beli del je delež belega. */
+function evalBar(host, path, arrow) {
   host.classList.add('hasbar');
   const el = document.createElement('div'); el.className = 'evalbar'; el.innerHTML = '<i></i><b></b>'; el.setAttribute('role', 'img'); host.prepend(el);
+  const info = document.createElement('div'); info.className = 'info'; info.innerHTML = '<p class="oname"></p><button class="sf"></button>'; host.after(info);
+  const [name, sf] = info.children; let top = null;
+  const tell = () => {
+    sf.setAttribute('aria-pressed', S.best); arrow(S.best && top ? top.uci : null);
+    sf.innerHTML = !S.best ? 'Pokaži najboljšo potezo' : top ? `Stockfish: <b>${esc(sl(top.san))}</b> ${evalNum(top.cp)}` : top === null ? 'Stockfish računa …' : 'Konec igre';
+  };
+  sf.onclick = () => { S.best = !S.best; save(); tell(); };
+  const title = () => { const o = path && nameOf(path()); name.innerHTML = o ? `<span>${esc(o[0])}</span> ${esc(slo(family(o)))}${variant(o) ? ', ' + esc(variant(o)) : ''}` : 'Začetni položaj'; };
   let now = '', timer;
   const put = cp => { el.firstChild.style.height = Math.max(3, Math.min(97, chance(cp))) + '%'; el.lastChild.textContent = evalNum(cp).replace(/^[+−]/, ''); el.classList.toggle('black', cp < 0); el.setAttribute('aria-label', `Stockfish: ${evalNum(cp)} ${evalText(cp)}`); el.classList.remove('wait'); };
   return {
     side(s) { el.classList.toggle('flip', s === 'b'); },
     show(chess) {
-      const fen = chess.fen(); if (fen === now) return; now = fen; clearTimeout(timer);
+      setTimeout(title); const fen = chess.fen(); if (fen === now) return; now = fen; clearTimeout(timer); top = chess.isGameOver() ? undefined : null; tell();
       if (chess.isCheckmate()) return put(chess.turn() === 'w' ? -3000 : 3000);
       if (chess.isGameOver()) return put(0);
       el.classList.add('wait');
-      timer = setTimeout(async () => { const w = fen.split(' ')[1] === 'w' ? 1 : -1, r = await analyse(fen, 150000, false, 1, () => now === fen).catch(() => null); if (r && now === fen) put(r.cp * w); }, 200);
+      timer = setTimeout(async () => { const w = fen.split(' ')[1] === 'w' ? 1 : -1, r = await analyse(fen, 150000, false, 1, () => now === fen).catch(() => null); if (r && now === fen) { put(r.cp * w); top = { uci: r.pv[0], cp: r.cp * w, san: new Chess(fen).move({ from: r.pv[0].slice(0, 2), to: r.pv[0].slice(2, 4), promotion: r.pv[0][4] }).san }; tell(); } }, 200);
     },
     stop() { now = ''; clearTimeout(timer); },
   };

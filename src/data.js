@@ -1,18 +1,19 @@
 import { key, line } from './util.js';
-export let puzzles = [], lib = { o: [], f: {} }, tree = {}, lessons = [];
+export let puzzles = [], lib = { o: [], f: {} }, tree = {}, lessons = [], names = {};
 export const byPos = new Map(), pById = new Map(), bySan = new Map();
 const get = async f => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f); return r.json(); };
 export async function loadData() {
-  [puzzles, lib, tree, lessons] = await Promise.all(['puzzles.json', 'lib.json', 'tree.json', 'lessons.json'].map(get));
-  puzzles.forEach(p => pById.set(p[0], p));
-  lib.o.forEach((o, i) => { o.i = i; bySan.set(o[2], o); });
+  let n; [puzzles, lib, tree, lessons, n] = await Promise.all(['puzzles.json', 'lib.json', 'tree.json', 'lessons.json', 'names.json'].map(get));
+  puzzles.forEach(p => pById.set(p[0], p)); useData({ lib, names: n });
 }
+export function useData(d) { lib = d.lib; names = d.names; lib.o.forEach((o, i) => { o.i = i; bySan.set(o[2], o); }); }
 export const family = o => o[1].split(':')[0];
 export const variant = o => o[1].split(':').slice(1).join(':').trim();
 export const slo = f => lib.f[f]?.[0] || f;
 /** Najgloblja poimenovana otvoritev za zaporedje potez. */
 export function nameOf(sans) {
-  for (let n = Math.min(sans.length, 36); n > 0; n--) { const o = bySan.get(sans.slice(0, n).join(' ')); if (o) return o; }
+  const st = line(sans.slice(0, 40));
+  for (let n = st.length; n > 0; n--) { const o = bySan.get(sans.slice(0, n).join(' ')) || lib.o[names[key(st[n - 1].fen)]]; if (o) return o; }
   return null;
 }
 /** Seznam [poteza, % partij, % točk belega] ali prazen. */
