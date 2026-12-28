@@ -16,7 +16,7 @@ const recent = [];
 /** Variante mape, ki se nadaljujejo iz odigranih potez. Vodene linije in poimenovane variante imajo enako težo. */
 export function continuations(f, cur) {
   const fits = a => a.length > cur.length && cur.every((s, i) => s === a[i]);
-  return [lessonsIn(f).flatMap(L => L.lines.map(l => l.moves.map(m => m[0]))).filter(fits),
+  return [lessonsIn(f).flatMap(L => L.lines.filter(l => !l.game).map(l => l.moves.map(m => m[0]))).filter(fits),
     lib.o.filter(o => folder(family(o)) === f).map(o => o[2].split(' ')).filter(fits)];
 }
 /** Poteza velja, če je iz lekcije za to stran ali če izgubi le malo možnosti za zmago. */
@@ -128,7 +128,7 @@ export function train(host, { f, base, side, title, again }) {
   function ideas() {
     const nm = nameOf(cur), fam = nm && folder(family(nm)) === f ? family(nm) : Object.keys(lib.f).find(x => folder(x) === f), plan = lib.f[fam];
     let line0 = null, L = null, deep = base.length;
-    for (const x of lessonsIn(f)) for (const l of x.lines) { let i = 0; while (i < cur.length && l.moves[i]?.[0] === cur[i]) i++; if (i > deep) { deep = i; line0 = l; L = x; } }
+    for (const x of lessonsIn(f)) for (const l of x.lines) { if (l.game) continue; let i = 0; while (i < cur.length && l.moves[i]?.[0] === cur[i]) i++; if (i > deep) { deep = i; line0 = l; L = x; } }
     const keyMoves = log0.map(x => ({ ...x, t: lessonMoves(x.p)[x.s]?.t || describe(x.p, x.s) })).filter(x => x.t.length > 24 && !x.t.startsWith('Prestavi'));
     return `<h3>Ideje te variante</h3>${nm ? `<p><b>${esc(slo(family(nm)))}</b>${variant(nm) ? ', ' + esc(variant(nm)) : ''}</p>` : ''}<p>${esc(line0?.goal || plan[1])}</p>
       ${keyMoves.length ? `<h3>Zakaj te poteze</h3><ul class="why">${keyMoves.slice(0, LENGTH).map(x => `<li><b>${Math.floor(x.n / 2) + 1}.${x.n % 2 ? '..' : ''} ${esc(sl(x.s))}</b> ${esc(x.t)}</li>`).join('')}</ul>` : ''}

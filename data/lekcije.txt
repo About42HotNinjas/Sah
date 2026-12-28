@@ -161,6 +161,7 @@ e4 {Sredina e4 in f4. Zdaj grozi e5.}
 Nc6 {Nadzor nad e5 in d4.}
 Nc3 {Razvoj. Nadaljuješ s h3, Le3 in potiskom g4 ali f5.}
 == Vzorčna partija: Lasker proti Bauerju, 1889
+%
 ~ Najslavnejši napad iz Birda: žrtev obeh lovcev. Opazuj, kako vse figure gledajo na kralja.
 f4 {Lasker začne z Birdom.}
 d5 {Prostor.}

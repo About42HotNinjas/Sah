@@ -201,6 +201,7 @@ function explorer(host, out, sans, side, o = {}) {
   addEventListener('keydown', keys);
   /** moved: poteza uporabnika; kick: nasprotnik naj začne; prior: ocena uporabnikove poteze pred odgovorom. */
   function draw(moved, kick, prior = '') {
+    if (o.onEnd && !ahead.length && cur.length >= o.ahead.length) o.onEnd();
     const id = ++turn, st = line(cur), x = st.at(-1), fen = x ? x.fen : start, w = fen.split(' ')[1] === 'w', les = x && lessonMoves(x.before)[x.san];
     bd.set(fen, x && { from: x.uci.slice(0, 2), to: x.uci.slice(2, 4) }); bd.allow('both');
     const r = replies(fen), nm = nameOf(cur), pop = new Map(r.moves.map(([s, p, pt]) => [s, [p, pt]])), known = lessonMoves(fen);
@@ -283,9 +284,9 @@ function viewPreview(id) {
   const G = getLine(id); if (!G) return viewOpenings();
   const l = G.L.lines[+id.split('/')[1]], c = S.cards['l/' + id]?.card;
   swap(`<a class="back" href="#l/${G.L.id}">${esc(G.L.title)}</a><h1>${esc(l.title)}</h1>${l.goal ? `<p>${esc(l.goal)}</p>` : ''}${isDone(id) ? `<p class="sub">✓ Predelano${c ? `, naslednja ponovitev ${esc(new Date(c.due).toLocaleDateString('sl-SI'))}` : ''}</p>` : ''}
-    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel">${modes()}<div id="exp"></div></div></section>`);
+    <section class="ex"><div><div class="boardwrap"></div></div><div class="panel">${l.game ? '<p class="sub">Partija je samo za ogled. Listaj s puščicami in beri razlago, na pamet se je ni treba učiti.</p>' : modes()}<div id="exp"></div></div></section>`);
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, undefined, () => viewPreview(id)));
-  stop = explorer($('.boardwrap'), $('#exp'), [], G.side, { fam: G.L.opening.split(':')[0], ahead: G.steps.map(s => s.san) });
+  stop = explorer($('.boardwrap'), $('#exp'), [], G.side, { fam: G.L.opening.split(':')[0], ahead: G.steps.map(s => s.san), onEnd: l.game && (() => { (S.done ||= {})[id] = 1; save(); }) });
 }
 function viewExplore(f) {
   fams ||= FAMS(); const a = f && fams.find(x => x[0] === f)?.[1], base = a ? baseOf(a) : [];
@@ -405,6 +406,8 @@ function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${
     const u = new URLSearchParams(location.search).get('u'); if (u && !S.user && /^[\w-]{2,30}$/.test(u)) { S.user = u; save(); }
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
     await loadData();
+    // vzorčne partije se ne ponavljajo; stare kartice postanejo kljukice
+    for (const L of lessons) L.lines.forEach((l, i) => { const id = `${L.id}/${i}`; if (l.game && S.cards['l/' + id]) { delete S.cards['l/' + id]; (S.done ||= {})[id] = 1; save(); } if (l.game && S.session) S.session.items = S.session.items.filter(x => x.done || (x.id !== id && x.id !== 'l/' + id)); });
   } catch (e) { view.innerHTML = `<h1>Aplikacija se ni naložila</h1><p>Preveri povezavo in osveži stran. (${esc(e.message)})</p>`; return; }
   addEventListener('hashchange', route); route();
   if (S.user) sync();

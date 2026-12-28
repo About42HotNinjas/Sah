@@ -28,7 +28,7 @@ export function lessonMoves(fen) {
     notes = new Map();
     for (const L of lessons) L.lines.forEach((l, i) => line(l.moves.map(m => m[0])).forEach((s, k) => {
       const at = notes.get(key(s.before)) || notes.set(key(s.before), {}).get(key(s.before)), t = l.moves[k][1];
-      const mine = s.color === L.side || at[s.san]?.mine;
+      const mine = (s.color === L.side && !l.game) || at[s.san]?.mine;
       if (!at[s.san] || at[s.san].t.length < t.length) at[s.san] = { t, id: `${L.id}/${i}`, title: l.title, L }; at[s.san].mine = mine;
     }));
   }

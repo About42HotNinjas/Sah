@@ -37,3 +37,9 @@ test('ime otvoritve velja tudi pri drugem vrstnem redu potez', async () => {
   assert.equal(nameOf(['f4', 'd5', 'Nf3'])[1].split(':')[0], 'Bird Opening');
   assert.match(nameOf(['d4', 'd5', 'c4', 'c6'])[1], /^Slav Defense/); assert.match(nameOf(['c4', 'c6', 'd4', 'd5'])[1], /^Slav Defense/);
 });
+
+test('vzorčna partija ni del vaje', async () => {
+  const { useData, lessonMoves } = await import('../src/data.js'); const { continuations } = await import('../src/train.js');
+  assert.ok(lessons.some(L => L.lines.some(l => l.game))); assert.ok(continuations && lessonMoves);
+  for (const L of lessons) for (const l of L.lines) assert.equal(!!l.game, l.title.startsWith('Vzorčna partija'));
+});

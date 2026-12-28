@@ -11,6 +11,7 @@ for ln in open(sys.argv[1], encoding='utf8'):
     elif ln[0] == '@': L[-1]['src'].append([x.strip() for x in ln[1:].split('|')])
     elif ln[0] == '!': L[-1]['gambit'] = 1
     elif ln[0] in '*-?': L[-1][{'*': 'plan', '-': 'avoid', '?': 'help'}[ln[0]]].append([x.strip() for x in ln[1:].split('|')])
+    elif ln.strip() == '%': L[-1]['lines'][-1]['game'] = 1
     elif ln[0] == '~': L[-1]['lines'][-1]['goal'] = ln[1:].strip()
     elif ln[:2] == '==': L[-1]['lines'].append(dict(title=ln[2:].strip(), moves=[]))
     else:

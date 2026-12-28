@@ -33,7 +33,7 @@ export function lessonOrder() {
   }).sort((a, b) => b.w - a.w);
 }
 export function nextLines(n) {
-  const out = []; for (const { L } of lessonOrder()) L.lines.forEach((_, i) => { const id = `${L.id}/${i}`; if (!S.cards[id] && out.length < n) out.push(id); });
+  const out = []; for (const { L } of lessonOrder()) L.lines.forEach((l, i) => { const id = `${L.id}/${i}`; if (!l.game && !S.cards['l/' + id] && out.length < n) out.push(id); });
   return out;
 }
 export const newErrors = n => Object.entries(S.cards).filter(([, c]) => c.type === 'err' && !c.card)
