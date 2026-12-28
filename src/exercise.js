@@ -21,7 +21,7 @@ export function frame(host, { title, sub }) {
   const q = s => host.querySelector(s);
   return { board: q('.boardwrap'), title: t => q('h2').textContent = t, sub: t => q('.sub').textContent = t,
     msg: (html, cls = '') => { q('.msg').className = 'msg ' + cls; q('.msg').innerHTML = html; },
-    acts: list => { q('.acts').innerHTML = ''; for (const [t, fn, primary] of list) { const b = document.createElement('button'); b.textContent = t; if (primary) b.className = 'primary'; b.onclick = fn; q('.acts').append(b); } } };
+    acts: list => { q('.acts').innerHTML = ''; for (const [t, fn, primary] of list) { const b = document.createElement('button'); b.textContent = t; if (t === 'Naprej') { b.textContent = '›'; b.setAttribute('aria-label', t); b.classList.add('go'); } if (primary) b.classList.add('primary'); b.onclick = fn; q('.acts').append(b); } } };
 }
 
 /** Prosto raziskovanje po koncu vaje; odpre ga main.js, vaja pod njim ostane nedotaknjena. */
@@ -142,10 +142,15 @@ export function opening(host, L, mode, done) {
   if (mode === 'read') {
     go = k => {
       i = Math.max(0, Math.min(N, k)); bd.set(at(i), last(i));
-      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : `${L.goal ? esc(L.goal) + ' ' : ''}Klikni Naprej in preberi, čemu služi vsaka poteza.`}</p>${i === N ? FREE + '<div class="rec"></div>' : ''}`); if (i === N) { bd.allow('both'); recommend(host.querySelector('.rec'), bd, L.side); }
-      f.acts([['Nazaj', () => go(i - 1)], i < N ? ['Naprej', () => go(i + 1), true] : ['Zdaj igraj sam', () => done({ ok: true, read: true }), true]]);
+      f.msg(`${trail()}<p>${i ? `<b>${esc(sl(sans[i - 1]))}</b> ${esc(note(i - 1))}` : `${L.goal ? esc(L.goal) + ' ' : ''}S puščico desno prebereš, čemu služi vsaka poteza.`}</p>${i === N ? FREE + '<div class="rec"></div>' : ''}`); if (i === N) { bd.allow('both'); recommend(host.querySelector('.rec'), bd, L.side); }
+      f.acts([['Zdaj igraj sam', () => done({ ok: true, read: true }), i === N]]);
+      first.disabled = prev.disabled = !i; next.disabled = end.disabled = i === N;
     };
-    go(0); return () => bd.destroy();
+    const el = document.createElement('div'), wrap = f.board, box = document.createElement('div'); el.className = 'steps'; wrap.before(box); box.append(wrap, el);
+    el.innerHTML = '<button aria-label="Na začetek">«</button><button aria-label="Prejšnja poteza">‹</button><button aria-label="Naslednja poteza">›</button><button aria-label="Na konec">»</button>';
+    const [first, prev, next, end] = el.children; first.onclick = () => go(0); prev.onclick = () => go(i - 1); next.onclick = () => go(i + 1); end.onclick = () => go(N);
+    const keys = e => { if (!el.offsetParent) return; if (e.key === 'ArrowLeft') go(i - 1); else if (e.key === 'ArrowRight') go(i + 1); }; addEventListener('keydown', keys);
+    go(0); return () => { removeEventListener('keydown', keys); bd.destroy(); };
   }
   let busy = true;
   const resume = () => { over = i >= N; bd.set(at(i), last(i)); if (over) finish(); else next(); };
