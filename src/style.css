@@ -56,3 +56,5 @@ summary{gap:8px}summary::before{content:'›';font-size:22px;line-height:1;trans
 .rec .row{background:none;padding-inline:0}
 summary h2{margin:0;color:var(--ink)}.all{margin-top:22px}
 [hidden]{display:none!important}
+.modes button,.modes .btn,.acts button,.acts .btn,.seg button,.wide{min-height:38px;padding:5px 9px;font-size:15px;border-radius:10px}.modes,.acts{gap:6px;margin:10px 0}.seg{margin:10px 0}
+.steps{gap:6px;margin-top:8px}.steps button{min-height:38px;padding:2px 8px;font-size:20px;border-radius:10px}

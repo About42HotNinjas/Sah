@@ -26,7 +26,7 @@ export function frame(host, { title, sub }) {
 
 /** Prosto raziskovanje po koncu vaje; odpre ga main.js, vaja pod njim ostane nedotaknjena. */
 export const free = { open() {} };
-export const FREE = '<p class="sub">Zdaj lahko prosto premikaš figure obeh strani, Stockfish pa sproti računa.</p>';
+export const FREE = '<p class="sub">Zdaj lahko prosto igraš naprej: nasprotnik odgovarja sam, Stockfish pa sproti računa.</p>';
 /** Puščici pod desko listata že odigrane poteze; opis dobi začasno okno, vaja pa počaka. */
 export function pager(host, bd, { count, at, text, ready, live, turn = () => null }) {
   const el = document.createElement('div'); el.className = 'steps';
@@ -184,7 +184,7 @@ export function opening(host, L, mode, done) {
   function finish(extra = '') {
     over = true; bd.allow('both'); idle(true);
     f.msg(`${trail()}${extra}<p><b>${errs ? `Konec linije. Napačnih poskusov: ${errs}.` : 'Celo linijo si odigral brez napake!'}</b></p>${FREE}<div class="rec"></div>`, errs ? '' : 'good'); recommend(host.querySelector('.rec'), bd, L.side);
-    f.acts([['Naprej', () => done({ ok: errs === 0 || (mode === 'guide' && errs < 3), hint: hint || errs > 0 }), true], ['Raziskuj sam', () => free.open(sans, L.side)]]);
+    f.acts([['Naprej', () => done({ ok: errs === 0 || (mode === 'guide' && errs < 3), hint: hint || errs > 0 }), true], ['Igraj naprej', () => free.open(sans, L.side)]]);
   }
   next(); return () => { over = true; page.stop(); bd.destroy(); };
 }

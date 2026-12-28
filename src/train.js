@@ -138,7 +138,7 @@ export function train(host, { f, base, side, title, again }) {
     if (over) return; over = true; turn++; bd.allow('both'); idle(true); label(); if (mine && !logged) { logged = true; log('line', first === mine); } if (mine > 3) markDone(); save();
     const all = mine && first === mine;
     ui.msg(`${trail()}${html}<p><b>${!mine ? 'Trening je končan.' : all ? 'Vse poteze si našel v prvem poskusu!' : `V prvem poskusu si našel ${first} od ${mine} potez.`}</b>${mine && !all ? ' Zgrešeni položaji se bodo v tem treningu vrnili.' : ''}</p>${FREE}${mine ? '<div class="rec"></div>' + ideas() : ''}`, all ? 'good' : ''); recommend(host.querySelector('.rec'), bd, side);
-    ui.acts([['Nova varianta', again, true], ['Raziskuj sam', () => free.open(cur, side)]]);
+    ui.acts([['Nova varianta', again, true], ['Igraj naprej', () => free.open(cur, side)]]);
   }
   show(); next();
   return () => { over = true; turn++; page.stop(); bd.destroy(); };
