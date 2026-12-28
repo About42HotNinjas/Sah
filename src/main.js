@@ -2,7 +2,7 @@ import { S, load, save, flush, restore, grade, due, log, ratePuzzle, streak } fr
 import { loadData, lib, lessons, pById, family, variant, slo, nameOf, replies, getLine } from './data.js';
 import { puzzle, mistake, opening } from './exercise.js';
 import { today, PARTS, pickPuzzles, lessonOrder, weakThemes } from './session.js';
-import { fetchGames, fromPgn, parse, findErrors, TYPES } from './games.js';
+import { fetchGames, fromPgn, monthUrl, parse, findErrors, TYPES } from './games.js';
 import { analyse } from './engine.js';
 import { describe } from './comment.js';
 import { makeBoard } from './board.js';
@@ -101,8 +101,11 @@ function viewFamily(f) {
   const ls = lessons.filter(L => L.opening.startsWith(f));
   swap(`<a class="back" href="#otvoritve">Otvoritve</a><h1>${esc(slo(f))}</h1><p class="sub">${esc(f)}</p>${ideas(f)}
     ${ls.length ? `<h2>Vodene lekcije</h2><ul class="cards">${ls.map(L => `<li><a href="#l/${L.id}"><b>${esc(L.title)}</b><span>${L.side === 'w' ? 'Za belega' : 'Za črnega'}</span></a></li>`).join('')}</ul>` : ''}
-    <h2>Variante</h2><ul class="list">${a.map(item).join('')}</ul>${mark(f, 'Osnutek ideje. Poteze variant so iz zbirke Lichess.')}`); wireFlag();
+    <h2>Variante</h2><ul class="list">${a.map(item).join('')}</ul>${srcOf(f)}${mark(f, status(f) + ' Poteze variant so iz zbirke Lichess.')}`); wireFlag();
 }
+const book = u => `https://en.wikibooks.org/wiki/${u.split('/').map(x => encodeURIComponent(x.replace(/ /g, '_'))).join('/')}`;
+const srcOf = f => { const u = lib.f[f][4]; return u ? `<p><a href="${esc(/^https/.test(u) ? u : book(u))}" target="_blank" rel="noopener">Preberi več (v angleščini)</a></p>` : ''; };
+const status = f => lib.f[f][4] ? 'Ideja je primerjana z neodvisnim virom.' : 'Osnutek ideje, še brez primerjave z virom.';
 const mark = (id, t) => `<p class="mark">${esc(t)} <button class="link" data-flag="${esc(id)}">${S.flags.includes(id) ? 'Označeno kot napačno' : 'To ni prav'}</button></p>`;
 function wireFlag() { view.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const i = S.flags.indexOf(b.dataset.flag); i < 0 ? S.flags.push(b.dataset.flag) : S.flags.splice(i, 1); save(); b.textContent = i < 0 ? 'Označeno kot napačno' : 'To ni prav'; }); }
 function modes(id, side) {
@@ -121,7 +124,7 @@ function viewOpening(i, side) {
   const id = 'o/' + i, sans = o[2].split(' '), f = family(o); side ||= sans.length % 2 ? 'w' : 'b';
   swap(`<a class="back" href="#f/${encodeURIComponent(f)}">${esc(slo(f))}</a><h1>${esc(variant(o) || slo(f))}</h1><p class="sub">${esc(o[1])} (${esc(o[0])})</p>
     <section class="ex"><div class="boardwrap"></div><div class="panel"><p class="trail">${esc(numbered(sans))}</p><p><b>${evalNum(o[3])}</b> ${evalText(o[3])}. Računalnik bi nadaljeval ${esc(sl(o[4]))}.</p>${modes(id, side)}<h2>Pogosti odgovori</h2><div id="exp"></div></div></section>
-    <h2>Ideja otvoritve</h2>${ideas(f)}${mark(id, 'Ideja velja za celo družino in je osnutek. Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`);
+    <h2>Ideja otvoritve</h2>${ideas(f)}${o[5] ? `<p><a href="${esc(book(o[5]))}" target="_blank" rel="noopener">Preberi več o tej varianti (v angleščini)</a></p>` : srcOf(f)}${mark(id, 'Ideja velja za celo družino. ' + status(f) + ' Opisi posameznih potez nastanejo samodejno iz položaja na deski.')}`);
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => play(id, b.dataset.m, side, () => viewOpening(i, side)));
   view.querySelectorAll('[data-side]').forEach(b => b.onclick = () => viewOpening(i, b.dataset.side));
   wireFlag(); stop = explorer($('.boardwrap'), $('#exp'), sans, side);
@@ -163,7 +166,7 @@ function viewLesson(id) {
 }
 
 /* ---------- Partije ---------- */
-let state = '';
+let state = '', blocked = false;
 function viewGames() {
   const gs = Object.values(S.games).sort((a, b) => b.t - a.t), done = gs.filter(g => g.done);
   if (!S.user) {
@@ -174,33 +177,53 @@ function viewGames() {
   const { by, e } = errStats(), max = by[0]?.[1] || 1;
   swap(`<h1>Tvoje partije</h1><p class="sub">${esc(S.user)} na chess.com. Analiziranih ${done.length} od ${gs.length}.</p>
     <div class="acts"><button class="primary" id="sync">${job ? 'Ustavi analizo' : 'Prenesi in analiziraj'}</button></div><p id="st" aria-live="polite">${esc(state)}</p>
-    <details><summary>Prenos ne deluje? Prilepi partijo (PGN)</summary><p class="sub">Na chess.com odpri partijo, izberi Deli in kopiraj PGN. Prilepiš lahko tudi več partij hkrati.</p><textarea id="pgn" rows="5" aria-label="PGN"></textarea><button id="addpgn">Dodaj in analiziraj</button></details>
+    <details id="man" ${blocked ? 'open' : ''}><summary>Dodaj partije z datoteko</summary><ol><li>Prenesi mesec: ${[0, 1].map(k => { const d = new Date(new Date().getFullYear(), new Date().getMonth() - k, 1); return `<a href="${esc(monthUrl(S.user, d))}" target="_blank" rel="noopener">${esc(d.toLocaleDateString('sl-SI', { month: 'long', year: 'numeric' }))}</a>`; }).join(' ali ')}. Odpre se chess.com in shrani datoteko PGN.</li><li><label class="btn">Izberi datoteko<input type="file" id="pgnf" accept=".pgn,application/vnd.chess-pgn,application/x-chess-pgn,text/plain,application/octet-stream" multiple hidden></label></li></ol>
+      <p class="sub">Lahko tudi prilepiš PGN ene ali več partij.</p><textarea id="pgn" rows="4" aria-label="PGN"></textarea><button id="addpgn">Dodaj in analiziraj</button></details>
     ${e.length ? `<h2>Kje izgubljaš</h2><ul class="bars">${by.map(([t, n]) => `<li><span>${esc(TYPES[t])}</span><span class="track"><i style="width:${n / max * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul>${tip()}` : ''}
     <h2>Zadnje partije</h2><ul class="list">${gs.slice(0, 60).map(g => { const o = g.open !== null && lib.o[g.open], k = Object.values(S.cards).filter(c => c.type === 'err' && c.e.game === g.id).length;
-      return `<li><a href="#g/${encodeURIComponent(g.id)}"><b class="r${g.res * 2}">${g.res === 1 ? 'Zmaga' : g.res ? 'Remi' : 'Poraz'}</b> proti ${esc(g.opp)}<span>${esc(new Date(g.t * 1000).toLocaleDateString('sl-SI'))}, ${o ? esc(slo(family(o))) : 'brez imena'}. ${g.done ? (k ? plural(k, 'napaka', 'napaki', 'napake', 'napak') : 'Brez večjih napak') : 'Čaka na analizo'}</span></a></li>`; }).join('') || '<li class="sub">Prenesi partije, da se prikažejo tukaj.</li>'}</ul>`);
-  $('#addpgn').onclick = () => { const gs = fromPgn($('#pgn').value, S.user); if (!gs.length) return tell(`V besedilu ni partije igralca ${S.user}.`); if (job) return tell('Počakaj, da se konča trenutna analiza.'); sync(gs); };
+      return `<li><a href="#g/${encodeURIComponent(g.id)}"><b class="r${g.res * 2}">${g.res === 1 ? 'Zmaga' : g.res ? 'Remi' : 'Poraz'}</b> proti ${esc(g.opp)}<span>${esc(new Date(g.t * 1000).toLocaleDateString('sl-SI'))}, ${o ? esc(slo(family(o))) : 'brez imena'}. ${g.skipped ? 'Analiza ni uspela' : g.done ? (k ? plural(k, 'napaka', 'napaki', 'napake', 'napak') : 'Brez večjih napak') : 'Čaka na analizo'}</span></a></li>`; }).join('') || '<li class="sub">Prenesi partije, da se prikažejo tukaj.</li>'}</ul>`);
+  const take = text => { const gs = fromPgn(text, S.user); if (!gs.length) return tell(`V datoteki ni primernih partij igralca ${S.user}.`); if (job) return tell('Počakaj, da se konča trenutna analiza.'); sync(gs); };
+  $('#addpgn').onclick = () => take($('#pgn').value);
+  $('#pgnf').onchange = async e => take((await Promise.all([...e.target.files].map(f => f.text()))).join('\n\n'));
   $('#sync').onclick = () => { if (job) { job.stop = true; job = null; state = 'Analiza je ustavljena.'; viewGames(); } else sync(); };
 }
 const tell = t => { state = t; const e = $('#st'); if (e) e.textContent = t; };
 const onGames = () => location.hash === '#partije';
+const waiting = () => Object.values(S.games).filter(g => !g.done && g.raw).sort((a, b) => b.t - a.t);
+function addGames(raw) {
+  let n = 0;
+  for (const g of raw) {
+    let p; try { p = parse(g, S.user); } catch { continue; }
+    if (S.games[p.id]) continue;
+    const { moves, clk, ...m } = p, short = p.n < 10; n++;
+    S.games[p.id] = { ...m, done: short ? 1 : 0, ...(short ? {} : { raw: g }) };
+  }
+  return n;
+}
+/** Prenos in analiza. Čakajoče partije so shranjene, zato se delo po prekinitvi nadaljuje. */
 async function sync(given) {
-  if (job || !S.user) return; const j = job = { stop: false }; const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  if (job || !S.user) return; const j = job = { stop: false }, lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  let note = '', bad = 0; blocked = false;
   if (onGames()) viewGames();
   try {
     tell(given ? 'Berem partije …' : 'Prenašam partije …');
-    const raw = given || await fetchGames(S.user), todo = [];
-    for (const g of raw) { let p; try { p = parse(g, S.user); } catch { continue; } const old = S.games[p.id]; if (!old) { const { moves, clk, ...m } = p; S.games[p.id] = { ...m, done: 0 }; } if (!S.games[p.id].done && p.n >= 10) todo.push(p); else S.games[p.id].done = 1; }
+    try { const raw = given || await fetchGames(S.user), n = addGames(raw); S.synced = Date.now(); note = n ? '' : 'Novih partij ni.'; }
+    catch (e) { note = e.message; blocked = e.kind === 'blocked'; }
+    if (j.stop) return;
     save(); if (onGames()) viewGames();
-    let k = 0;
-    for (const p of todo) {
-      if (j.stop) return; k++;
-      const { errs, at10 } = await findErrors(p, f => { if (j.stop) throw new Error('stop'); return analyse(f, 70000); }, v => tell(`Analiziram partijo ${k} od ${todo.length}: ${n1(v * 100)} %. Aplikacijo pusti odprto.`));
-      errs.slice(0, 3).forEach((e, i) => { const id = `e/${p.id}/${i}`; S.cards[id] ||= { type: 'err', e, card: null }; });
-      Object.assign(S.games[p.id], { done: 1, at10 }); await flush(); if (onGames()) viewGames();
+    const todo = waiting(); let k = 0;
+    for (const g of todo) {
+      k++;
+      try {
+        const p = parse(g.raw, S.user), { errs, at10 } = await findErrors(p, f => { if (j.stop) throw new Error('stop'); return analyse(f, 70000); }, v => tell(`Analiziram partijo ${k} od ${todo.length}: ${n1(v * 100)} %. Aplikacijo pusti odprto.`));
+        if (j.stop) return;
+        errs.slice(0, 3).forEach((e, i) => { const id = `e/${g.id}/${i}`; S.cards[id] ||= { type: 'err', e, card: null }; });
+        delete g.raw; Object.assign(g, { done: 1, at10 }); await flush(); if (onGames()) viewGames();
+      } catch (e) { if (e.message === 'stop') return; bad++; g.fails = (g.fails || 0) + 1; if (g.fails >= 3) { delete g.raw; g.done = 1; g.skipped = 1; } save(); if (bad >= 3) break; }
     }
-    state = todo.length ? 'Analiza je končana. Napake te čakajo v dnevni vadbi.' : 'Novih partij ni.';
-  } catch (e) { if (e.message !== 'stop') state = e.message; }
-  finally { lock?.release(); if (job === j) { job = null; if (onGames()) viewGames(); } }
+    state = [todo.length > bad ? 'Analiza je končana. Napake te čakajo v dnevni vadbi.' : '', bad ? `Neuspešno analiziranih: ${bad}. Poskusil bom ob naslednjem zagonu.` : '', note].filter(Boolean).join(' ');
+  } catch (e) { state = 'Nekaj je šlo narobe: ' + e.message; }
+  finally { lock?.release?.().catch(() => {}); if (job === j) { job = null; if (onGames()) viewGames(); } }
 }
 function viewGame(id) {
   const g = S.games[id]; if (!g) return go('#partije');
@@ -224,7 +247,7 @@ function viewProgress() {
     <div class="acts"><button class="primary" id="exp">Shrani kopijo</button><label class="btn">Obnovi iz kopije<input type="file" id="imp" accept="application/json,.json" hidden></label></div><p id="msg" aria-live="polite"></p>
     <h2>Nastavitve</h2><label class="field">Rating ugank<input id="rt" type="number" min="800" max="2600" step="50" value="${S.rating}"></label><label class="field">Uporabniško ime na chess.com<input id="us" value="${esc(S.user)}" autocapitalize="none" spellcheck="false"></label>
     ${S.flags.length ? `<h2>Označeno kot napačno</h2><ul class="src">${S.flags.map(f => `<li>${esc(f.startsWith('o/') ? lib.o[+f.slice(2)]?.[1] : f.startsWith('l/') ? lessons.find(l => l.id === f.slice(2))?.title : slo(f))}</li>`).join('')}</ul>` : ''}
-    <p class="mark">Uganke, otvoritve in statistika: Lichess (CC0). Analiza: Stockfish (GPL). Aplikacija ni povezana s podjetjem Chess.com. <a href="https://github.com/About42HotNinjas/Sah" target="_blank" rel="noopener">Izvorna koda</a></p>`);
+    <p class="mark">Uganke, otvoritve in statistika: Lichess (CC0). Razlage primerjane z Wikibooks. Analiza: Stockfish (GPL). Aplikacija ni povezana s podjetjem Chess.com. <a href="https://github.com/About42HotNinjas/Sah" target="_blank" rel="noopener">Izvorna koda</a></p>`);
   $('#exp').onclick = () => { S.lastBackup = Date.now(); save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `sah-kopija-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('#msg').textContent = 'Kopija je shranjena med prenose.'; };
   $('#imp').onchange = async e => { try { await restore(JSON.parse(await e.target.files[0].text())); viewProgress(); $('#msg').textContent = 'Napredek je obnovljen.'; } catch { $('#msg').textContent = 'Ta datoteka ni veljavna kopija.'; } };
   $('#rt').onchange = e => { const v = +e.target.value; if (v >= 800 && v <= 2600) { S.rating = v; if (S.session) S.session.items = S.session.items.filter(x => x.done || x.k !== 'puz').concat(pickPuzzles(S.session.items.filter(x => !x.done && x.k === 'puz').length).map(p => ({ k: 'puz', id: p[0] }))); save(); } };
@@ -249,7 +272,8 @@ function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${
     await loadData();
   } catch (e) { view.innerHTML = `<h1>Aplikacija se ni naložila</h1><p>Preveri povezavo in osveži stran. (${esc(e.message)})</p>`; return; }
   addEventListener('hashchange', route); route();
-  if (S.user && navigator.onLine) sync();
-  addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  if (S.user) sync();
+  addEventListener('online', () => { if (S.user) sync(); });
+  addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (S.user && !job && Date.now() - (S.synced || 0) > 36e5) sync(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

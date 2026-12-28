@@ -63,7 +63,8 @@ export function mistake(host, e, g, done, label = 'Iz tvoje partije') {
     if (!good && m.san !== e.played) {
       f.msg('Preverjam tvojo potezo …');
       const r = await analyse(m.after, 200000, true).catch(() => null);
-      if (over) return; good = !!r && chance(e.before) - chance(-r.cp) <= 5;
+      if (over) return; if (!r) { f.msg(`Poteze <b>${esc(sl(m.san))}</b> zdaj ne morem oceniti. Poskusi najti drugo ali poglej rešitev.`); bd.set(e.fen); bd.allow(e.side); busy = false; return; }
+      good = chance(e.before) - chance(-r.cp) <= 5;
     }
     if (good) return finish(m);
     failed = true; f.msg(m.san === e.played ? `<b>${esc(sl(m.san))}</b> si igral tudi v partiji. Kaj po tem naredi nasprotnik?` : `<b>${esc(sl(m.san))}</b> ni dovolj. Poskusi znova.`, 'bad');

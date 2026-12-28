@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { chance } from './util.js';
+import { chance, gameId } from './util.js';
 import { nameOf } from './data.js';
 
 const API = 'https://api.chess.com/pub/player/';
@@ -10,42 +10,53 @@ export const TYPES = {
 };
 export const THEMES = { opening: null, missed: ['fork', 'pin', 'discoveredAttack', 'mateIn2', 'deflection', 'skewer'], hanging: ['hangingPiece', 'defensiveMove', 'trappedPiece', 'capturingDefender'], endgame: ['pawnEndgame', 'rookEndgame', 'promotion', 'bishopEndgame', 'knightEndgame'], other: ['quietMove', 'defensiveMove', 'advancedPawn'] };
 
-async function json(u) {
-  let r; try { r = await fetch(u); } catch { throw new Error('Do chess.com ni povezave. Preveri internet in poskusi znova.'); }
-  if (r.status === 404) throw new Error('Tega uporabniškega imena na chess.com ni.');
-  if (r.status === 429) throw new Error('Chess.com prosi za premor. Poskusi čez nekaj minut.');
-  if (!r.ok) throw new Error(`Chess.com je zavrnil zahtevo (${r.status}). Poskusi kasneje.`);
-  return r.json();
+const pause = ms => new Promise(r => setTimeout(r, ms));
+export class NetError extends Error { constructor(m, kind) { super(m); this.kind = kind; } }
+/** Prebere JSON; ob prehodni napaki poskusi trikrat. kind: 'offline' | 'blocked' | 'user' */
+export async function json(u, tries = 3, wait = 1500) {
+  for (let i = 1; ; i++) {
+    let r = null; const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+    try { r = await fetch(u, { signal: c.signal }); if (r.ok) return await r.json(); } catch { /* spodaj */ } finally { clearTimeout(t); }
+    if (r?.status === 404) throw new NetError('Tega uporabniškega imena na chess.com ni. Preveri ga v zavihku Napredek.', 'user');
+    if (globalThis.navigator?.onLine === false) throw new NetError('Nisi povezan z internetom. Nove partije prenesem, ko bo povezava spet na voljo.', 'offline');
+    if (i >= tries) throw new NetError('Chess.com je zavrnil samodejni prenos. Partije lahko dodaš z datoteko, navodila so spodaj.', 'blocked');
+    await pause(wait * i * i);
+  }
 }
-/** Zadnje partije (rapid, blitz, daily), najnovejše najprej. */
-export async function fetchGames(user, max = 30) {
-  const { archives = [] } = await json(API + encodeURIComponent(user.toLowerCase()) + '/games/archives');
-  const out = [];
+export const MAX = 30;
+const pick = a => a.sort((x, y) => y.end_time - x.end_time).slice(0, MAX);
+export const monthUrl = (user, d) => `${API}${encodeURIComponent(user.toLowerCase())}/games/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/pgn`;
+/** Zadnje partije brez bulleta. Če kasnejši mesec odpove, vrne že prenesene. */
+export async function fetchGames(user, get = json) {
+  const { archives = [] } = await get(API + encodeURIComponent(user.toLowerCase()) + '/games/archives'), out = [];
   for (const u of archives.slice(-6).reverse()) {
     if (!u.startsWith(API)) continue;
-    const { games = [] } = await json(u);
-    out.push(...games.filter(g => g.rules === 'chess' && g.time_class !== 'bullet' && g.pgn).sort((a, b) => b.end_time - a.end_time));
-    if (out.length >= max) break;
+    let m; try { m = await get(u); } catch (e) { if (out.length) break; throw e; }
+    out.push(...(m.games || []).filter(g => g.rules === 'chess' && g.time_class !== 'bullet' && g.pgn));
+    if (out.length >= MAX) break;
   }
-  return out.slice(0, max);
+  return pick(out);
 }
-/** Partije iz prilepljenega PGN, v isti obliki kot jih vrne chess.com. */
+const cls = tc => { if (tc.includes('/')) return 'daily'; const [b, i = 0] = tc.split('+').map(Number), t = b + 40 * i; return !t ? 'rapid' : t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; };
+/** Partije iz prilepljenega besedila ali mesečne datoteke PGN, v obliki, kot jih vrne chess.com. */
 export function fromPgn(text, user) {
-  return text.split(/(?=\[Event )/).map(s => s.trim()).filter(Boolean).flatMap(pgn => {
-    const h = Object.fromEntries([...pgn.matchAll(/^\[(\w+) "(.*)"\]/gm)].map(m => [m[1], m[2]])), u = user.toLowerCase();
-    if (!h.White || !h.Black || ![h.White.toLowerCase(), h.Black.toLowerCase()].includes(u)) return [];
-    const [w, b] = { '1-0': ['win', 'lose'], '0-1': ['lose', 'win'] }[h.Result] || ['draw', 'draw'];
-    const t = Date.parse(`${(h.UTCDate || h.Date || '').replace(/\./g, '-')}T${h.UTCTime || '12:00:00'}Z`) / 1000 || Date.now() / 1000;
-    const url = /^https:\/\/www\.chess\.com\//.test(h.Link || '') ? h.Link : 'https://www.chess.com/games/archive?' + Math.round(t);
-    return [{ pgn, url, end_time: t, time_class: 'rapid', time_control: h.TimeControl || '0', white: { username: h.White, result: w, rating: +h.WhiteElo || 0 }, black: { username: h.Black, result: b, rating: +h.BlackElo || 0 } }];
+  const u = user.toLowerCase(), all = text.replace(/\r/g, '').split(/(?=^\[Event )/m).map(s => s.trim()).filter(Boolean).flatMap(pgn => {
+    const h = Object.fromEntries([...pgn.matchAll(/^\[(\w+) "(.*)"\]/gm)].map(m => [m[1], m[2]]));
+    if (!h.White || !h.Black || h.Variant || h.SetUp === '1' || ![h.White.toLowerCase(), h.Black.toLowerCase()].includes(u)) return [];
+    const [w, b] = { '1-0': ['win', 'lose'], '0-1': ['lose', 'win'] }[h.Result] || ['draw', 'draw'], tc = h.TimeControl || '';
+    const at = (d, t) => Date.parse(`${(d || '').replace(/\./g, '-')}T${t}Z`) / 1000;
+    const t = at(h.EndDate, h.EndTime) || at(h.UTCDate, h.UTCTime) || at(h.Date, '12:00:00') || 0;
+    return [{ pgn, url: /^https:\/\/www\.chess\.com\//.test(h.Link || '') ? h.Link : 'https://www.chess.com/games/archive', end_time: t, time_class: cls(tc), time_control: tc || '0', rules: 'chess', white: { username: h.White, result: w, rating: +h.WhiteElo || 0 }, black: { username: h.Black, result: b, rating: +h.BlackElo || 0 } }];
   });
+  // Posamezno prilepljeno partijo vzamemo ne glede na tempo, iz večje datoteke pa bullet izpustimo.
+  return pick(all.length > 3 ? all.filter(g => g.time_class !== 'bullet') : all);
 }
 export function parse(g, user) {
   const c = new Chess(); c.loadPgn(g.pgn);
   const h = c.history({ verbose: true }), w = g.white.username.toLowerCase() === user.toLowerCase(), me = w ? g.white : g.black, op = w ? g.black : g.white;
   const clk = [...g.pgn.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m => +m[1] * 3600 + +m[2] * 60 + +m[3]);
   const sans = h.map(m => m.san), [base, inc = 0] = String(g.time_control).split('+').map(Number);
-  return { id: g.url.split('/').pop(), url: g.url, t: g.end_time, side: w ? 'w' : 'b', res: me.result === 'win' ? 1 : op.result === 'win' ? 0 : .5, rating: me.rating, opp: op.username, oppRating: op.rating, cls: g.time_class,
+  return { id: gameId(g.end_time, op.username), url: g.url, t: g.end_time, side: w ? 'w' : 'b', res: me.result === 'win' ? 1 : op.result === 'win' ? 0 : .5, rating: me.rating, opp: op.username, oppRating: op.rating, cls: g.time_class,
     sans: sans.slice(0, 24), n: h.length, open: nameOf(sans)?.i ?? null, moves: h, clk: clk.length === h.length ? clk : null, base: base || 0, inc: inc || 0 };
 }
 /** Poišče odločilne napake. analyse(fen) vrne {cp, pv} z vidika strani na potezi. */

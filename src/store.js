@@ -1,5 +1,5 @@
 import { fsrs, createEmptyCard, Rating, TypeConvert } from 'ts-fsrs';
-import { dayKey, addDays } from './util.js';
+import { dayKey, addDays, gameId } from './util.js';
 
 const F = fsrs({ enable_short_term: false, enable_fuzz: true, request_retention: 0.88, maximum_interval: 365 });
 const fresh = () => ({ v: 1, user: '', rating: 1600, tries: 0, minutes: 20, cards: {}, seen: {}, days: {}, games: {}, flags: [], lines: {}, session: null, lastBackup: null });
@@ -11,10 +11,19 @@ const open = () => new Promise((ok, no) => {
   r.onupgradeneeded = () => r.result.createObjectStore('kv');
   r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
 });
+/** Starejši zapisi so partije vodili po naslovu; zdaj po času konca in nasprotniku. */
+export function migrate(s) {
+  for (const [k, g] of Object.entries(s.games)) {
+    const id = gameId(g.t, g.opp); if (k === id) continue;
+    delete s.games[k]; s.games[id] ||= { ...g, id };
+    for (const c of Object.values(s.cards)) if (c.type === 'err' && c.e.game === k) c.e.game = id;
+  }
+  return s;
+}
 export async function load() {
   db = await open();
   const v = await new Promise((ok, no) => { const r = db.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  if (v) S = Object.assign(fresh(), v);
+  if (v) S = migrate(Object.assign(fresh(), v));
   navigator.storage?.persist?.();
 }
 export function flush() {
@@ -24,7 +33,7 @@ export function flush() {
 export function save() { if (!timer) timer = setTimeout(flush, 250); }
 export function restore(o) {
   if (!o || typeof o !== 'object' || !o.cards || !o.days) throw new Error('oblika');
-  S = Object.assign(fresh(), o); return flush();
+  S = migrate(Object.assign(fresh(), o)); return flush();
 }
 
 /** Zabeleži odgovor. ok: pravilno, hint: s pomočjo. */
