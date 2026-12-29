@@ -51,14 +51,14 @@ function runItem(x, next) {
     const end = r => { grade(x.id, {}, r.ok, r.hint); log(x.k === 'rev' ? 'rev' : 'err', r.ok); next(r.ok); };
     if (c.type === 'puz') { const p = pById.get(c.p); if (!p) return next(true); stop = puzzle(view, p, end, 'Ponavljanje'); }
     else if (c.type === 'err') stop = mistake(view, c.e, S.games[c.e.game], end, x.k === 'rev' ? 'Ponavljanje' : 'Iz tvoje partije');
-    else { const L = getLine(c.l, c.side); if (!L) return next(true); stop = opening(view, L, 'test', end); }
+    else { const L = getLine(c.l, c.side); if (!L) return next(true); stop = opening(view, L, 'test', end, true); }
   }
 }
 function puzzleDone(p, r) { S.seen[p[0]] = 1; ratePuzzle(p[3], r.ok && !r.hint); log('puz', r.ok); if (!r.ok) grade('p/' + p[0], { type: 'puz', p: p[0] }, false); }
 /** Nova linija: preberi, nato odigraj z vodenjem. */
 function teach(id, next, side) {
   const L = getLine(id, side); if (!L) return next(true);
-  stop = opening(view, L, 'read', () => { stop?.(); stop = opening(view, L, 'guide', r => { grade('l/' + id, { type: 'line', l: id, side: L.side }, r.ok, r.hint); log('line', r.ok); next(r.ok); }); });
+  stop = opening(view, L, 'read', () => { stop?.(); stop = opening(view, L, 'guide', r => { grade('l/' + id, { type: 'line', l: id, side: L.side }, r.ok, r.hint); log('line', r.ok); next(r.ok); }, true); });
 }
 function runSession() {
   const s = today(), i = s.items.findIndex(x => !x.done);

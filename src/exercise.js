@@ -131,11 +131,12 @@ export function helpHtml(L) {
   const part = (t, a, cls = '') => a?.length ? `<h3>${t}</h3><dl class="${cls}">${a.map(([x, y]) => `<div><dt>${esc(x)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : '';
   return part('Ideje in načrti', L.plan) + part('Česa ne delati', L.avoid, 'no') + part('Kaj če …', L.help);
 }
-export function opening(host, L, mode, done) {
+export function opening(host, L, mode, done, daily = false) {
   const N = L.steps.length, note = k => L.notes?.[k] || describe(L.steps[k].before, L.steps[k].san);
   const f = frame(host, { title: L.title, sub: { read: 'Razlaga poteze za potezo', guide: `Vodi me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}`, test: `Preveri me: igraš ${L.side === 'w' ? 'belega' : 'črnega'}` }[mode] });
   const sans = L.steps.map(s => s.san), start = L.steps[0].before; let i = 0, errs = 0, miss = 0, hint = false, over = false, go;
-  const bd = makeBoard(f.board, { fen: start, side: L.side, onMove: m => mode === 'read' ? (go(N), free.open([...sans, m.san], L.side)) : tried(m), bar: true, path: () => sans.slice(0, i) });
+  const bd = makeBoard(f.board, { fen: start, side: L.side, onMove: m => mode === 'read' ? (go(N), free.open([...sans, m.san], L.side)) : tried(m), bar: true, path: () => sans.slice(0, i), quiet: daily });
+  const hush = q => { if (daily) bd.quiet(q); };
   const last = k => k ? { from: L.steps[k - 1].uci.slice(0, 2), to: L.steps[k - 1].uci.slice(2, 4) } : undefined;
   const at = k => k ? L.steps[k - 1].fen : start;
   const trail = () => `<p class="trail">${esc(numbered(sans, i)) || 'Začetni položaj'}</p>`;
@@ -153,7 +154,7 @@ export function opening(host, L, mode, done) {
     go(0); return () => { removeEventListener('keydown', keys); bd.destroy(); };
   }
   let busy = true;
-  const resume = () => { over = i >= N; bd.set(at(i), last(i)); if (over) finish(); else next(); };
+  const resume = () => { over = i >= N; hush(!over); bd.set(at(i), last(i)); if (over) finish(); else next(); };
   const page = takeback(host, { count: () => i, own: k => L.steps[k]?.color === L.side, ready: () => !busy, save: () => i, load: k => { i = k; resume(); }, to: k => { i = k; resume(); } });
   const idle = v => { busy = !v; page.paint(); };
   const say = (t, c) => f.msg((mode === 'guide' || c ? trail() : '') + t, c);
@@ -182,7 +183,7 @@ export function opening(host, L, mode, done) {
     await wait(700); if (over) return; bd.set(at(i), last(i)); bd.allow(L.side); idle(true); if (miss > 1) bd.arrow(L.steps[i].uci);
   }
   function finish(extra = '') {
-    over = true; bd.allow('both'); idle(true);
+    over = true; hush(false); bd.allow('both'); idle(true);
     f.msg(`${trail()}${extra}<p><b>${errs ? `Konec linije. Napačnih poskusov: ${errs}.` : 'Celo linijo si odigral brez napake!'}</b></p>${FREE}<div class="rec"></div>`, errs ? '' : 'good'); recommend(host.querySelector('.rec'), bd, L.side);
     f.acts([['Naprej', () => done({ ok: errs === 0 || (mode === 'guide' && errs < 3), hint: hint || errs > 0 }), true], ['Igraj naprej', () => free.open(sans, L.side)]]);
   }

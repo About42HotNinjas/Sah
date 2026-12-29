@@ -7,11 +7,11 @@ import { chance, evalNum, evalText, esc, sl } from './util.js';
 
 const PROMO = [['q', 'Dama'], ['n', 'Skakač'], ['r', 'Trdnjava'], ['b', 'Lovec']];
 /** Deska. onMove(potezaVChessJs) dobi šele dovoljeno potezo; deska ostane v novem položaju do set(). */
-export function makeBoard(host, { fen, side = 'w', onMove, bar = false, path = null }) {
+export function makeBoard(host, { fen, side = 'w', onMove, bar = false, path = null, quiet = false }) {
   host.innerHTML = '<div class="cg"></div>';
   let hints = [], best = [];
   const paint = () => cg.setAutoShapes([...best, ...hints]);
-  const meter = bar ? evalBar(host, path, u => { best = u && el.offsetWidth ? [{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'yellow' }] : []; paint(); }) : null;
+  const meter = bar ? evalBar(host, path, quiet, u => { best = u && el.offsetWidth ? [{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'yellow' }] : []; paint(); }) : null;
   const el = host.querySelector('.cg'), col = s => s === 'w' ? 'white' : 'black';
   let chess = new Chess(fen), free = null;
   const dests = () => { const d = new Map(); for (const m of chess.moves({ verbose: true })) d.set(m.from, [...(d.get(m.from) || []), m.to]); return d; };
@@ -49,27 +49,30 @@ export function makeBoard(host, { fen, side = 'w', onMove, bar = false, path = n
     },
     arrow(uci, brush = 'green') { if (!el.offsetWidth) return; hints = uci ? [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush }] : []; paint(); },
     mark(sq) { hints = [{ orig: sq, brush: 'blue' }]; paint(); },
-    flip(s) { cg.set({ orientation: col(s) }); meter?.side(s); }, destroy() { meter?.stop(); cg.destroy(); },
+    flip(s) { cg.set({ orientation: col(s) }); meter?.side(s); }, /** Med reševanjem Stockfish ne izda poteze. */
+    quiet(q) { meter?.quiet(q); }, destroy() { meter?.stop(); cg.destroy(); },
   };
   meter?.side(side); sync(); return api;
 }
 
 /** Pod desko: ime otvoritve po odigranih potezah in najboljša poteza Stockfisha, ki jo dotik skrije.
  * Vrstica ob deski: Stockfishova ocena trenutnega položaja, beli del je delež belega. */
-function evalBar(host, path, arrow) {
+function evalBar(host, path, quiet, arrow) {
   host.classList.add('hasbar');
   const el = document.createElement('div'); el.className = 'evalbar'; el.innerHTML = '<i></i><b></b>'; el.setAttribute('role', 'img'); host.prepend(el);
   const info = document.createElement('div'); info.className = 'info'; info.innerHTML = '<p class="oname"></p><button class="sf"></button>'; host.after(info);
-  const [name, sf] = info.children; let top = null;
+  const [name, sf] = info.children; let top = null, on = quiet ? false : null; // on: null velja nastavitev, sicer samo za to vajo
+  const visible = () => on ?? S.best;
   const tell = () => {
-    sf.setAttribute('aria-pressed', S.best); arrow(S.best && top ? top.uci : null);
-    sf.innerHTML = !S.best ? 'Pokaži najboljšo potezo' : top ? `Stockfish: <b>${esc(sl(top.san))}</b> ${evalNum(top.cp)}` : top === null ? 'Stockfish računa …' : 'Konec igre';
+    sf.setAttribute('aria-pressed', visible()); arrow(visible() && top ? top.uci : null);
+    sf.innerHTML = !visible() ? 'Pokaži najboljšo potezo' : top ? `Stockfish: <b>${esc(sl(top.san))}</b> ${evalNum(top.cp)}` : top === null ? 'Stockfish računa …' : 'Konec igre';
   };
-  sf.onclick = () => { S.best = !S.best; save(); tell(); };
+  sf.onclick = () => { if (on === null) { S.best = !S.best; save(); } else on = !on; tell(); };
   const title = () => { const o = path && nameOf(path()); name.innerHTML = o ? `<span>${esc(o[0])}</span> ${esc(slo(family(o)))}${variant(o) ? ', ' + esc(variant(o)) : ''}` : 'Začetni položaj'; };
   let now = '', timer;
   const put = cp => { el.firstChild.style.height = Math.max(3, Math.min(97, chance(cp))) + '%'; el.lastChild.textContent = evalNum(cp).replace(/^[+−]/, ''); el.classList.toggle('black', cp < 0); el.setAttribute('aria-label', `Stockfish: ${evalNum(cp)} ${evalText(cp)}`); el.classList.remove('wait'); };
   return {
+    quiet(q) { on = q ? false : null; tell(); },
     side(s) { el.classList.toggle('flip', s === 'b'); },
     show(chess) {
       setTimeout(title); const fen = chess.fen(); if (fen === now) return; now = fen; clearTimeout(timer); top = chess.isGameOver() ? undefined : null; tell();
