@@ -43,3 +43,22 @@ test('vzorčna partija ni del vaje', async () => {
   assert.ok(lessons.some(L => L.lines.some(l => l.game))); assert.ok(continuations && lessonMoves);
   for (const L of lessons) for (const l of L.lines) assert.equal(!!l.game, l.title.startsWith('Vzorčna partija'));
 });
+
+test('šahovnica v glavi: barve polj, izgovor in vprašanja', async () => {
+  const { isDark, SQUARES, say, write, trace, questions, PLIES } = await import('../src/mind.js');
+  const ref = new Chess(); for (const s of SQUARES) assert.equal(isDark(s), ref.squareColor(s) === 'dark', s);
+  const words = sans => trace(sans).moves.map(m => say(m));
+  assert.deepEqual(words(['e4', 'd5', 'exd5', 'Qxd5', 'Nc3']), ['e štiri', 'de pet', 'e vzame na de pet', 'dama vzame na de pet', 'skakač na ce tri']);
+  assert.equal(words(['d4', 'd5', 'Nf3', 'Nf6', 'Nbd2']).at(-1), 'skakač be na de dve'); assert.equal(words(['f3', 'e5', 'g4', 'Qh4#']).at(-1), 'dama na ha štiri, mat');
+  assert.deepEqual(trace(['d4', 'd5', 'Nf3', 'Nf6', 'Nbd2', 'e6', 'e4', 'dxe4']).moves.map(m => write(m)).slice(4), ['skakač b na d2', 'e6', 'e4', 'd vzame na e4']);
+  let n = 0, long = 0;
+  for (const sans of [...lib.o.map(o => o[2].split(' ')), ...lessons.flatMap(L => L.lines.map(l => l.moves.map(m => m[0])))]) {
+    if (sans.length >= PLIES.at(-1)) long++; if (sans.length < 2) continue;
+    const { chess, home, moves } = trace(sans), pieces = SQUARES.filter(s => chess.get(s)); moves.forEach(m => say(m));
+    assert.deepEqual([...home.keys()].sort(), [...pieces].sort());
+    const start = new Chess(); for (const [at, from] of home) { const a = chess.get(at), b = start.get(from); assert.ok(a.color === b.color && (a.type === b.type || b.type === 'p')); }
+    const qs = questions(sans); assert.ok(qs.length >= 2, sans.join(' ')); assert.equal(new Set(qs.map(q => q.at)).size, qs.length);
+    for (const q of qs) { n++; if (q.k === 'what') { assert.equal(new Set(q.options).size, 4); assert.ok(q.options.includes(q.right)); } }
+  }
+  assert.ok(n > 5000 && long > 100, `${n} ${long}`);
+});

@@ -2,8 +2,9 @@ import { S, save, due } from './store.js';
 import { dayKey, line } from './util.js';
 import { puzzles, lessons } from './data.js';
 import { THEMES } from './games.js';
+import { dailyDrills } from './blind.js';
 
-const PLAN = { 10: [5, 3, 1, 1], 20: [10, 6, 1, 2], 40: [20, 12, 2, 4] };
+const PLAN = { 10: [5, 3, 1, 1, 1], 20: [10, 6, 1, 2, 1], 40: [20, 12, 2, 4, 2] };
 /** Kateri motivi so uporabniku najbolj potrebni, po napakah iz partij. */
 export function weakThemes() {
   const n = {}; for (const c of Object.values(S.cards)) if (c.type === 'err') for (const t of THEMES[c.e.type] || []) n[t] = (n[t] || 0) + 1;
@@ -39,17 +40,18 @@ export function nextLines(n) {
 export const newErrors = n => Object.entries(S.cards).filter(([, c]) => c.type === 'err' && !c.card)
   .sort((a, b) => (S.games[b[1].e.game]?.t || 0) - (S.games[a[1].e.game]?.t || 0) || b[1].e.drop - a[1].e.drop).slice(0, n).map(([id]) => id);
 
-export const PARTS = [['rev', 'Ponavljanje', 'Stvari, ki jih je čas osvežiti'], ['puz', 'Uganke', 'Taktika na tvoji ravni'], ['line', 'Otvoritev', 'Nova linija z idejami'], ['err', 'Tvoje napake', 'Položaji iz tvojih partij']];
+export const PARTS = [['rev', 'Ponavljanje', 'Stvari, ki jih je čas osvežiti'], ['puz', 'Uganke', 'Taktika na tvoji ravni'], ['mind', 'Šahovnica v glavi', 'Predstavljanje brez figur'], ['line', 'Otvoritev', 'Nova linija z idejami'], ['err', 'Tvoje napake', 'Položaji iz tvojih partij']];
 export function today() {
   const d = dayKey();
   if (S.session?.d !== d || S.session.min !== S.minutes) {
     const old = S.session?.d === d ? S.session.items.filter(x => x.done) : [];
-    const [r, p, l, e] = PLAN[S.minutes], cut = (k, a) => a.slice(0, Math.max(0, a.length - old.filter(x => x.k === k).length));
+    const [r, p, l, e, m] = PLAN[S.minutes], cut = (k, a) => a.slice(0, Math.max(0, a.length - old.filter(x => x.k === k).length));
     const items = [...cut('rev', due().slice(0, r)).map(id => ({ k: 'rev', id })), ...cut('puz', pickPuzzles(p)).map(x => ({ k: 'puz', id: x[0] })),
-      ...cut('line', nextLines(l)).map(id => ({ k: 'line', id })), ...cut('err', newErrors(e)).map(id => ({ k: 'err', id }))];
+      ...cut('mind', dailyDrills(m)).map(id => ({ k: 'mind', id })), ...cut('line', nextLines(l)).map(id => ({ k: 'line', id })), ...cut('err', newErrors(e)).map(id => ({ k: 'err', id }))];
     S.session = { d, min: S.minutes, items: [...old, ...items] }; save();
   }
   const s = S.session, want = PLAN[S.minutes][3], have = s.items.filter(x => x.k === 'err');
+  if (!s.items.some(x => x.k === 'mind')) { s.items.push(...dailyDrills(PLAN[S.minutes][4]).map(id => ({ k: 'mind', id }))); save(); }
   if (have.length < want) { // napake, ki jih je analiza našla šele danes
     const used = new Set(have.map(x => x.id)); const add = newErrors(want + used.size).filter(id => !used.has(id)).slice(0, want - have.length);
     if (add.length) { s.items.push(...add.map(id => ({ k: 'err', id }))); save(); }

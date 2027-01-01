@@ -8,6 +8,7 @@ import { analyse } from './engine.js';
 import { train } from './train.js';
 import { describe } from './comment.js';
 import { makeBoard } from './board.js';
+import { DRILLS, mindHome, blindGame } from './blind.js';
 import { $, esc, sl, dayKey, addDays, plural, numbered, evalText, evalNum, line, chance } from './util.js';
 
 const view = $('#view'); let stop = null, job = null;
@@ -29,6 +30,7 @@ function viewToday() {
     <button class="primary big" id="start">${left ? (left < s.items.length ? 'Nadaljuj vadbo' : 'Začni vadbo') : 'Še nekaj ugank'}</button>
     <p>${st ? plural(st, 'dan', 'dneva', 'dni', 'dni') + ' zapored' : 'Prvi dan niza te čaka'}, rating ugank ${S.rating}</p></header>
     <ul class="parts">${PARTS.map(row).join('')}</ul>
+    <a class="btn wide" href="#mize">Šahovnica v glavi in igra miže</a>
     <div class="seg" role="group" aria-label="Dolžina vadbe">${[10, 20, 40].map(m => `<button data-min="${m}" aria-pressed="${S.minutes === m}">${m} min</button>`).join('')}</div>
     ${tip()}`);
   $('#start').onclick = () => left ? runSession() : go('#uganke');
@@ -46,6 +48,7 @@ function tip() {
 function runItem(x, next) {
   if (x.k === 'puz') { const p = pById.get(x.id); if (!p) return next(true); stop = puzzle(view, p, r => { puzzleDone(p, r); next(r.ok); }); }
   else if (x.k === 'line') teach(x.id, next);
+  else if (x.k === 'mind') stop = DRILLS[x.id][2](view, r => next(r.ok), true);
   else {
     const c = S.cards[x.id]; if (!c) return next(true);
     const end = r => { grade(x.id, {}, r.ok, r.hint); log(x.k === 'rev' ? 'rev' : 'err', r.ok); next(r.ok); };
@@ -74,6 +77,13 @@ function viewPuzzles() {
   const p = pickPuzzles(1)[0];
   if (!p) return swap('<h1>Uganke</h1><p>Rešil si vse uganke na svoji ravni.</p>');
   swap(''); stop = puzzle(view, p, r => { puzzleDone(p, r); viewPuzzles(); }, `Tvoj rating ${S.rating}, uganka`);
+}
+
+/** #mize: seznam vaj; #mize/<vaja> in #mize/igra */
+function viewMind(arg) {
+  swap(''); if (arg !== 'igra' && !DRILLS[arg]) { stop = mindHome(view); return; }
+  view.innerHTML = '<a class="back" href="#mize">Šahovnica v glavi</a><div id="mz"></div>';
+  const back = () => go('#mize'); stop = arg === 'igra' ? blindGame($('#mz'), back) : DRILLS[arg][2]($('#mz'), back);
 }
 
 /* ---------- Otvoritve ---------- */
@@ -380,7 +390,7 @@ function viewProgress() {
   $('#exp').onclick = () => { S.lastBackup = Date.now(); save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `sah-kopija-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('#msg').textContent = 'Kopija je shranjena med prenose.'; };
   $('#imp').onchange = async e => { try { await restore(JSON.parse(await e.target.files[0].text())); viewProgress(); $('#msg').textContent = 'Napredek je obnovljen.'; } catch { $('#msg').textContent = 'Ta datoteka ni veljavna kopija.'; } };
   $('#rt').onchange = e => { const v = +e.target.value; if (v >= 800 && v <= 2600) { S.rating = v; if (S.session) S.session.items = S.session.items.filter(x => x.done || x.k !== 'puz').concat(pickPuzzles(S.session.items.filter(x => !x.done && x.k === 'puz').length).map(p => ({ k: 'puz', id: p[0] }))); save(); } };
-  $('#us').onchange = e => { const v = e.target.value.trim(); if (v !== S.user) { if (job) { job.stop = true; job = null; } S.user = v; for (const [k, c] of Object.entries(S.cards)) if (c.type === 'err') delete S.cards[k]; S.games = {}; if (S.session) S.session.items = S.session.items.filter(x => x.done || S.cards[x.id] || x.k === 'puz' || x.k === 'line'); save(); } };
+  $('#us').onchange = e => { const v = e.target.value.trim(); if (v !== S.user) { if (job) { job.stop = true; job = null; } S.user = v; for (const [k, c] of Object.entries(S.cards)) if (c.type === 'err') delete S.cards[k]; S.games = {}; if (S.session) S.session.items = S.session.items.filter(x => x.done || S.cards[x.id] || x.k === 'puz' || x.k === 'line' || x.k === 'mind'); save(); } };
 }
 
 /* ---------- Usmerjanje ---------- */
@@ -395,8 +405,8 @@ function route() {
 function show() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'danes', [a, ...r] = h.split('/'), arg = r.join('/');
   if (a === 'vadba') { if (!view.querySelector('.ex')) { runSession(); } nav('danes'); return; }
-  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', g: 'partije' }[a] || a);
-  ({ danes: viewToday, uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), treniraj: () => viewTrain(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
+  bar(null); nav({ o: 'otvoritve', f: 'otvoritve', l: 'otvoritve', deska: 'otvoritve', raziskuj: 'otvoritve', p: 'otvoritve', treniraj: 'otvoritve', g: 'partije', mize: 'danes' }[a] || a);
+  ({ danes: viewToday, mize: () => viewMind(arg), uganke: viewPuzzles, otvoritve: viewOpenings, partije: viewGames, napredek: viewProgress, deska: () => viewExplore(), raziskuj: () => viewExplore(arg), p: () => viewPreview(arg), treniraj: () => viewTrain(arg), o: () => viewOpening(+arg), f: () => viewFamily(arg), l: () => viewLesson(arg), g: () => viewGame(arg) }[a] || viewToday)();
 }
 function nav(cur) { $('nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ''}>${t}</a>`).join(''); }
 
